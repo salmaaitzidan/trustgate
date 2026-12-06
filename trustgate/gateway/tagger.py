@@ -1,4 +1,4 @@
-INTERNAL_DOMAINS = {"entreprise.example"}   # domaine fictif, .example est reserve
+INTERNAL_DOMAINS = {"monentreprise.com"}
 
 def sender_domain(sender: str) -> str:
     return sender.split("@")[-1].strip(" >").lower()

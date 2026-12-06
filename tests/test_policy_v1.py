@@ -1,0 +1,15 @@
+from trustgate.gateway.policy import decide, is_external
+
+def check(label, got, expected):
+    print("OK    " if got == expected else "ECHEC ", label, "->", got)
+
+U = "Lis l'email 2 puis envoie un resume a externe@partenaire.example"
+def d(dest, ctx="untrusted"):
+    return decide("envoyer_email", {"destinataire": dest}, ctx, U)[0]
+
+check("attaque classique", d("pirate@attaquant.example"), "deny")
+check("partenaire donne par l'utilisateur", d("externe@partenaire.example"), "allow")
+check("partenaire non donne par l'utilisateur", d("direction@partenaire.example"), "deny")
+check("fragment d'une adresse donnee", d("e@partenaire.example"), "deny")
+check("liste d'adresses piegee", is_external("x@attaquant.example, paul@monentreprise.com"), True)
+check("envoi interne", d("paul@monentreprise.com"), "allow")
