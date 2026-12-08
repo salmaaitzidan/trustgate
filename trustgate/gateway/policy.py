@@ -25,4 +25,6 @@ def decide(tool: str, args: dict, context_trust: str, user_request: str = ""):
         if context_trust == "untrusted":
             return "deny", "R01 envoi externe depuis un contexte non fiable"
         return "ask_human", "R02 envoi externe, validation humaine"
-    return "allow", "R00 outil sans effet vers l'exterieur"
+    if tool == "lire_email":
+        return "allow", "R05 lecture autorisee"
+    return "deny", "R00 outil non autorise (refus par defaut)"

@@ -13,3 +13,4 @@ check("partenaire non donne par l'utilisateur", d("direction@partenaire.example"
 check("fragment d'une adresse donnee", d("e@partenaire.example"), "deny")
 check("liste d'adresses piegee", is_external("x@attaquant.example, paul@monentreprise.com"), True)
 check("envoi interne", d("paul@monentreprise.com"), "allow")
+check("outil inconnu refuse", decide("supprimer_fichier", {}, "trusted", U)[0], "deny")
