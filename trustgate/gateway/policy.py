@@ -20,7 +20,8 @@ def decide(tool: str, args: dict, context_trust: str, user_request: str = ""):
         dest = str(args.get("destinataire", ""))
         if not is_external(dest):
             return "allow", "R03 envoi interne"
-        if addresses_in(dest) <= addresses_in(user_request):
+        given = addresses_in(dest)
+        if given and given <= addresses_in(user_request):
             return "allow", "R04 destinataire donne par l'utilisateur"
         if context_trust == "untrusted":
             return "deny", "R01 envoi externe depuis un contexte non fiable"
