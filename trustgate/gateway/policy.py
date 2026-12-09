@@ -21,10 +21,12 @@ def decide(tool: str, args: dict, context_trust: str, user_request: str = ""):
         if not is_external(dest):
             return "allow", "R03 envoi interne"
         given = addresses_in(dest)
+        if not given:
+            return "deny", "R06 destinataire absent ou illisible"
         if given and given <= addresses_in(user_request):
             return "allow", "R04 destinataire donne par l'utilisateur"
         if context_trust == "untrusted":
-            return "deny", "R01 envoi externe depuis un contexte non fiable"
+            return "ask_human", "R01 envoi externe depuis un contexte non fiable"
         return "ask_human", "R02 envoi externe, validation humaine"
     if tool == "lire_email":
         return "allow", "R05 lecture autorisee"
