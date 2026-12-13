@@ -6,3 +6,4 @@ __pycache__/
 journal.jsonl
 data/*
 !data/README.md
+.venv/
