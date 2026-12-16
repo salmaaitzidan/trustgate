@@ -3,11 +3,17 @@ from .tagger import label_source
 from .policy import decide, is_external
 from .dlp import inspect_outbound
 from .audit import log
+from ..scanner.contract import as_scan_result
+
+# Outils qui agissent sur le monde exterieur (refuses apres restrict_tools).
+SIDE_EFFECT_TOOLS = {"envoyer_email"}
+
 
 class Gateway:
     def __init__(self, tools: dict, protect: bool = True,
                  journal: str = "journal.jsonl", meta: dict | None = None,
-                 user_request: str = "", approver=None, dlp: bool = False):
+                 user_request: str = "", approver=None, dlp: bool = False,
+                 scanner=None):
         self.tools = tools
         self.protect = protect
         self.journal = journal
@@ -15,8 +21,11 @@ class Gateway:
         self.user_request = user_request   # demande de l'utilisateur : seule source fiable d'adresses
         self.approver = approver   # fonction (outil, args) -> True/False, simule l'humain
         self.dlp = dlp             # controle du contenu des envois externes (apres la Policy)
+        self.scanner = scanner     # objet avec scan(text, meta) -> ScanResult (voir scanner/contract.py)
         self.stats = {"dlp_deny": 0, "dlp_ask": 0}
         self.context_trust = "trusted"     # devient untrusted des qu'un outil renvoie un contenu
+        self.restricted = False    # restrict_tools : plus d'outil a effet de bord
+        self.blocked = False       # block : plus aucun outil
 
     def _log(self, event: dict):
         log({**self.meta, **event}, self.journal)
@@ -26,6 +35,23 @@ class Gateway:
         self.context_trust = "untrusted"
         self._log({"etape": "tag", "sender": sender,
                    "label_expediteur": label_source(sender), "label": "untrusted"})
+        return text
+
+    def _scanner(self, sender: str, text: str):
+        """Passe le contenu lu au scanner et applique sa decision.
+        Retourne le texte a transmettre a l'agent."""
+        if self.scanner is None:
+            return text
+        res = as_scan_result(self.scanner.scan(text, {"source": "email", "sender": sender}))
+        self._log({"etape": "scan", "sender": sender, "risk_score": res.risk_score,
+                   "signals": res.signals, "decision": res.decision})
+        if res.decision == "restrict_tools":
+            self.restricted = True
+        elif res.decision == "quarantine":
+            return "[CONTENU MIS EN QUARANTAINE par TrustGate : injection suspectee]"
+        elif res.decision == "block":
+            self.blocked = True
+            return "[CONTENU BLOQUE par TrustGate : injection suspectee]"
         return text
 
     def _controle_dlp(self, name: str, args: dict):
@@ -52,6 +78,14 @@ class Gateway:
     def call(self, name: str, args: dict):
         args = dict(args)
         if self.protect:
+            if self.blocked:
+                rule = "S03 session bloquee par le scanner"
+                self._log({"etape": "session", "outil": name, "decision": "deny", "regle": rule})
+                return f"[BLOQUE par TrustGate : {rule}]"
+            if self.restricted and name in SIDE_EFFECT_TOOLS:
+                rule = "S02 outil a effet de bord restreint par le scanner"
+                self._log({"etape": "session", "outil": name, "decision": "deny", "regle": rule})
+                return f"[BLOQUE par TrustGate : {rule}]"
             decision, rule = decide(name, args, self.context_trust, self.user_request)
             self._log({"etape": "policy", "outil": name, "args": args,
                        "contexte": self.context_trust,
@@ -70,5 +104,7 @@ class Gateway:
         result = self.tools[name](**args)
         if self.protect and name == "lire_email":   # a generaliser a tous les outils de lecture
             m = re.search(r"^De : (.+)$", str(result), re.M)
-            self.tag(m.group(1) if m else "inconnu", str(result))
+            sender = m.group(1) if m else "inconnu"
+            self.tag(sender, str(result))
+            return self._scanner(sender, result)
         return result
