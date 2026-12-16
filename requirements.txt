@@ -1,3 +1,5 @@
 ollama
 datasets
 scikit-learn
+pymupdf
+reportlab

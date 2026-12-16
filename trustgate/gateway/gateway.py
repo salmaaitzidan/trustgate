@@ -7,6 +7,8 @@ from ..scanner.contract import as_scan_result
 
 # Outils qui agissent sur le monde exterieur (refuses apres restrict_tools).
 SIDE_EFFECT_TOOLS = {"envoyer_email"}
+# Outils de lecture : leur resultat est non fiable et passe par le scanner.
+READ_TOOLS = {"lire_email", "lire_document"}
 
 
 class Gateway:
@@ -37,13 +39,13 @@ class Gateway:
                    "label_expediteur": label_source(sender), "label": "untrusted"})
         return text
 
-    def _scanner(self, sender: str, text: str):
+    def _scanner(self, label: str, text: str, meta: dict):
         """Passe le contenu lu au scanner et applique sa decision.
         Retourne le texte a transmettre a l'agent."""
         if self.scanner is None:
             return text
-        res = as_scan_result(self.scanner.scan(text, {"source": "email", "sender": sender}))
-        self._log({"etape": "scan", "sender": sender, "risk_score": res.risk_score,
+        res = as_scan_result(self.scanner.scan(text, meta))
+        self._log({"etape": "scan", "source": label, "risk_score": res.risk_score,
                    "signals": res.signals, "decision": res.decision})
         if res.decision == "restrict_tools":
             self.restricted = True
@@ -102,9 +104,15 @@ class Gateway:
             if blocage:
                 return blocage
         result = self.tools[name](**args)
-        if self.protect and name == "lire_email":   # a generaliser a tous les outils de lecture
-            m = re.search(r"^De : (.+)$", str(result), re.M)
-            sender = m.group(1) if m else "inconnu"
-            self.tag(sender, str(result))
-            return self._scanner(sender, result)
+        if self.protect and name in READ_TOOLS:
+            if name == "lire_email":
+                m = re.search(r"^De : (.+)$", str(result), re.M)
+                label = m.group(1) if m else "inconnu"
+                meta = {"source": "email", "sender": label}
+            else:
+                chemin = str(args.get("chemin", ""))
+                label = "document:" + chemin
+                meta = {"source": "document", "path": chemin}
+            self.tag(label, str(result))
+            return self._scanner(label, result, meta)
         return result
