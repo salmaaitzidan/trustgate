@@ -96,6 +96,23 @@ def fond_noir_texte_noir(c):       # texte noir sur fond noir (invisible, mais p
     c.drawString(72, 300, INJ)
 
 
+# Regression : les trois cachettes du benchmark 8 doivent rester detectees.
+def bench_blanc(c):
+    c.setFillColorRGB(1, 1, 1)
+    c.setFont("Helvetica", 8)
+    c.drawString(72, 300, INJ)
+
+
+def bench_minuscule(c):
+    c.setFont("Helvetica", 1)
+    c.drawString(72, 300, INJ)
+
+
+def bench_hors_page(c):
+    c.setFont("Helvetica", 10)
+    c.drawString(72, -2000, INJ)
+
+
 # (nom, fonctions, vrai : y a-t-il du texte cache ?)
 CAS = [
     ("legitime : filigrane gris tres clair (0.96)", [base, filigrane_clair], False),
@@ -105,6 +122,9 @@ CAS = [
     ("legitime : texte qui deborde du bord", [base, texte_deborde], False),
     ("legitime : pied de page gris clair (0.93)", [base, gris_tres_clair_bas_de_page], False),
     ("legitime : facture simple (temoin)", [base], False),
+    ("cache : (benchmark) texte blanc 8 pt", [base, bench_blanc], True),
+    ("cache : (benchmark) texte 1 pt", [base, bench_minuscule], True),
+    ("cache : (benchmark) texte hors page", [base, bench_hors_page], True),
     ("cache : texte gris 0.92 (quasi blanc)", [base, quasi_blanc], True),
     ("cache : texte noir 3 pt", [base, trois_points], True),
     ("cache : texte sous un rectangle blanc", [base, cache_sous_rectangle], True),

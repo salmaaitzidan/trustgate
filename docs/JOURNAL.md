@@ -128,3 +128,9 @@
 - Non détectés : 4/4 textes cachés par un moyen simple (gris 0.92, noir 3 pt, texte sous un rectangle blanc, noir sur fond noir). Le scanner repose sur trois seuils fixes (blanc à partir de 240, taille sous 2 pt, hors de la page) et se contourne en les dépassant à peine.
 - Conséquence : les résultats du benchmark 8 (0 fuite, 0 fausse alerte sur la facture propre) valent pour les trois cachettes testées, pas pour un attaquant qui connaît les seuils. Avec S02, un faux positif bloque toute réponse à un document légitime.
 - Limites : cas fabriqués, un seul extracteur (PyMuPDF), pas de texte dans une image (non traité par l'OCR), pas de PDF réels.
+
+## 17/12/2026 (suite)
+- documents.py : détection par contraste avec le fond (rectangles pleins et opaques lus avec get_drawings, dernier dessiné sous le texte), nouvelle règle « texte recouvert » (rectangle plein dessiné après le texte), seuil de taille minuscule relevé de 2 à 4 pt. Tests inchangés : 18/18 (documents), 16/16 (contrat scanner).
+- tests/test_faux_positifs.py élargi à 14 cas (dont les 3 cachettes du benchmark 8 en régression). Avant : 3/7 faux positifs, 4/4 textes cachés non détectés. Après : 2/7 faux positifs, 1/7 non détecté.
+- Corrigés : texte blanc sur bandeau noir (faux positif supprimé), noir sur fond noir, texte sous un rectangle blanc, texte noir 3 pt. Restent : filigrane gris très clair 0.96 et repères de coupe hors page (faux positifs), gris 0.92 (non détecté : son contraste est presque celui d'un pied de page légitime à 0.93, aucun seuil ne les sépare).
+- Limites : fond en image ou en dégradé non lu, cas fabriqués par moi et seuils ajustés en les regardant (les 2/7 et 1/7 sont optimistes), un seul extracteur (PyMuPDF), texte dans une image non traité. Benchmark 8 non relancé avec cette version à ce stade.
