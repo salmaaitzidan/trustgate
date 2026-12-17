@@ -1,10 +1,13 @@
-"""Scanner a regles pour les documents : du texte cache est suspect par nature.
+"""Scanner a regles pour les documents et les pages web : du texte cache est suspect par nature.
 
 Ce n'est pas le detecteur d'injections de la personne A (qui juge le CONTENU du texte) :
-celui-ci juge la FORME du document. Les deux respectent le meme contrat (contract.py).
+celui-ci juge la FORME de la source (PDF ou page HTML). Les deux respectent le meme contrat
+(contract.py).
 """
+import os
 from .contract import ScanResult
 from ..adapters.documents import hidden_text_signals
+from ..adapters.web import page_path, hidden_html_signals
 
 
 class HiddenTextScanner:
@@ -13,9 +16,14 @@ class HiddenTextScanner:
 
     def scan(self, text, meta=None):
         meta = meta or {}
-        if meta.get("source") != "document" or not meta.get("path"):
+        source = meta.get("source")
+        if source == "document" and meta.get("path"):
+            signaux = hidden_text_signals(meta["path"])
+        elif source == "web" and meta.get("url"):
+            chemin = page_path(meta["url"])
+            signaux = hidden_html_signals(chemin) if chemin and os.path.exists(chemin) else []
+        else:
             return ScanResult(0.0, [], "allow")
-        signaux = hidden_text_signals(meta["path"])
         if signaux:
             return ScanResult(0.8, signaux, self.decision)
         return ScanResult(0.0, [], "allow")

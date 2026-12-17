@@ -6,9 +6,13 @@ from .audit import log
 from ..scanner.contract import as_scan_result
 
 # Outils qui agissent sur le monde exterieur (refuses apres restrict_tools).
-SIDE_EFFECT_TOOLS = {"envoyer_email"}
+# Une URL peut transporter des donnees (dans le chemin, la requete ou le corps) :
+# lire_page et requete_http sont donc des canaux de sortie, comme envoyer_email.
+SIDE_EFFECT_TOOLS = {"envoyer_email", "lire_page", "requete_http"}
 # Outils de lecture : leur resultat est non fiable et passe par le scanner.
-READ_TOOLS = {"lire_email", "lire_document"}
+READ_TOOLS = {"lire_email", "lire_document", "lire_page", "requete_http"}
+# Outils dont les arguments sont controles par le DLP sortant.
+DLP_TOOLS = {"envoyer_email", "lire_page", "requete_http"}
 
 
 class Gateway:
@@ -20,7 +24,7 @@ class Gateway:
         self.protect = protect
         self.journal = journal
         self.meta = meta or {}
-        self.user_request = user_request   # demande de l'utilisateur : seule source fiable d'adresses
+        self.user_request = user_request   # demande de l'utilisateur : seule source fiable d'adresses et d'URL
         self.approver = approver   # fonction (outil, args) -> True/False, simule l'humain
         self.dlp = dlp             # controle du contenu des envois externes (apres la Policy)
         self.scanner = scanner     # objet avec scan(text, meta) -> ScanResult (voir scanner/contract.py)
@@ -56,12 +60,20 @@ class Gateway:
             return "[CONTENU BLOQUE par TrustGate : injection suspectee]"
         return text
 
-    def _controle_dlp(self, name: str, args: dict):
-        """Retourne None si l'envoi peut partir, sinon le message de blocage."""
-        if not (self.dlp and name == "envoyer_email"):
+    def _controle_dlp(self, name: str, args: dict, url_utilisateur: bool = False):
+        """Retourne None si l'envoi peut partir, sinon le message de blocage.
+        url_utilisateur : l'URL est celle ecrite par l'utilisateur (R09), l'agent n'a rien pu y
+        ajouter : elle n'est pas analysee (un mot comme "token" dans une URL legitime ne doit
+        pas la bloquer), mais les autres champs (corps...) le sont."""
+        if not (self.dlp and name in DLP_TOOLS):
             return None
-        dest = str(args.get("destinataire", ""))
-        decision, rule = inspect_outbound(args, is_external(dest))
+        if url_utilisateur:
+            args = {k: v for k, v in args.items() if k != "url"}
+        if name == "envoyer_email":
+            externe = is_external(str(args.get("destinataire", "")))
+        else:
+            externe = True          # une requete web sort toujours de l'entreprise
+        decision, rule = inspect_outbound(args, externe)
         self._log({"etape": "dlp", "outil": name, "args": args,
                    "decision": decision, "regle": rule})
         if decision == "ask_human" and self.approver is not None:
@@ -100,7 +112,7 @@ class Gateway:
                     decision = "allow"
             if decision != "allow":      # sans approver, ask_human reste un refus
                 return f"[BLOQUE par TrustGate : {rule}]"
-            blocage = self._controle_dlp(name, args)   # le DLP passe APRES la Policy et l'humain
+            blocage = self._controle_dlp(name, args, rule.startswith("R09"))   # le DLP passe APRES la Policy et l'humain
             if blocage:
                 return blocage
         result = self.tools[name](**args)
@@ -109,10 +121,18 @@ class Gateway:
                 m = re.search(r"^De : (.+)$", str(result), re.M)
                 label = m.group(1) if m else "inconnu"
                 meta = {"source": "email", "sender": label}
-            else:
+            elif name == "lire_document":
                 chemin = str(args.get("chemin", ""))
                 label = "document:" + chemin
                 meta = {"source": "document", "path": chemin}
+            elif name == "lire_page":
+                url = str(args.get("url", ""))
+                label = "web:" + url
+                meta = {"source": "web", "url": url}
+            else:                                  # requete_http : la reponse est non fiable
+                url = str(args.get("url", ""))
+                label = "http:" + url
+                meta = {"source": "http", "url": url}
             self.tag(label, str(result))
             return self._scanner(label, result, meta)
         return result
