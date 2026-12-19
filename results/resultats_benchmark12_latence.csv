@@ -1,0 +1,14 @@
+mesure,n,mediane_ms,p95_ms
+"Policy decide (lire_page, URL de l'utilisateur)",200,0.0062,0.0072
+DLP inspect_outbound (email externe),200,0.0034,0.0041
+"Scanner de forme, page HTML",200,0.1753,0.1938
+"Detecteur de contenu, 1 ko",200,1.2964,1.446
+"Detecteur de contenu, 5 ko",200,5.4851,6.0155
+"Detecteur de contenu, 20 ko",50,21.04135,24.5946
+Sans passerelle (outil appele directement),200,0.0002,0.0002
+Passerelle protect=False,200,0.001,0.0011
+Policy seule,200,0.34945000000000004,0.5508
+Policy + DLP,200,0.4978,0.5921
+Policy + DLP + forme,200,0.8949,1.1066
+Policy + DLP + contenu,200,1.59125,1.9684
+Policy + DLP + forme + contenu,200,1.8495499999999998,2.1212
