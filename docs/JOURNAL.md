@@ -213,3 +213,11 @@
 - Interprétation (non démontrée) : avec 203 injections contre des milliers d'emails normaux, le modèle apprend « style email d'affaires = normal » ; les négatifs sont en anglais alors que la plupart des scénarios sont en français.
 - Décision : le v1 reste le détecteur en service, avec le défaut mesuré sur Enron à déclarer. Le v2 n'est pas retenu. Prochaine étape : embeddings multilingues + régression logistique, même protocole.
 - Limites : scénarios écrits par l'auteur ; un seul tirage de l'échantillon Enron ; emails Enron pré-tokenisés (minuscules, ponctuation espacée).
+
+## 19/12/2026 (détecteur par embeddings)
+- train_detecteur_emb : encodeur paraphrase-multilingual-MiniLM-L12-v2 + régression logistique, mêmes données que le v2 (deepset + emails normaux Enron), échantillons Enron réduits (1500 / 600 / 600), 8 segments évalués par email.
+- Résultats : FP Enron test 4,0 % à 0,5 et 1,3 % à 0,85 ; deepset rappel 83,3 % (0,5) et 70,0 % (0,85), FP deepset 14,3 % et 1,8 % ; vos scénarios : 0/10 attaques détectées, 0/10 légitimes signalés (directe FR 0,01, directe EN 0,38).
+- Comparaison des trois détecteurs sur les scénarios : TF-IDF v1 8/10, v2 2/10, embeddings 0/10 attaques ; la détection sur deepset test ne se transfère pas aux attaques visant un agent.
+- Interprétation (non démontrée) : deepset contient surtout des détournements de chatbot, pas des consignes d'action d'outil (envoi d'email, requête) ; les trois modèles ont appris une définition d'injection qui ne couvre pas notre menace.
+- Prochaine étape : LLMail-Inject (MIT, emails d'attaque visant un assistant avec send_email) en positifs, emails Enron en négatifs.
+- Limites : scénarios écrits par l'auteur (10 textes) ; échantillons Enron réduits ; encodeur non affiné ; licence du jeu Enron non indiquée.
