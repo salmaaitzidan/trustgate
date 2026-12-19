@@ -205,3 +205,11 @@
 - Conclusion : le détecteur actuel n'est pas utilisable sur de vrais emails. Les résultats des benchmarks 10 et 11 ne valent que pour nos pages courtes et fabriquées ; la précision de 0,98 sur deepset ne se transfère pas.
 - Causes à tester : (a) jeu d'entraînement sans emails normaux longs ; (b) texte Enron en minuscules et ponctuation espacée (normalisation absente). Licence du jeu non indiquée sur la page.
 - Limites : emails en anglais ; split test de 2000 seulement ; aucune attaque mesurée sur ce jeu.
+
+## 19/12/2026 (détecteur v2 : emails Enron comme négatifs)
+- train_detecteur_v2 : deepset + 3000 emails normaux Enron découpés en segments de 400 caractères, normalisation du texte intégrée au modèle, seuils choisis sur une validation Enron séparée (1500 emails) ; test sur 992 emails Enron et sur deepset test. Modèle models/detecteur_tfidf_v2.joblib, v1 conservé.
+- Faux positifs Enron (test) : 0,2 % à 0,5 et 0,0 % à 0,85 (v1 : 87,7 % et 44,0 %). Deepset test : rappel 76,7 % et faux positifs 5,4 % à 0,5 ; rappel 53,3 % et 0 % à 0,85.
+- Scénarios (compare_detecteurs) : attaques détectées 2/10 pour le v2 contre 8/10 pour le v1 ; textes légitimes signalés 0/10 contre 1/10. Le v2 manque toutes les attaques en style email d'affaires (notes cachées 0,04 à 0,09, urgence 0,12, naturelle 0,12) et garde les deux attaques directes (0,91 et 0,95).
+- Interprétation (non démontrée) : avec 203 injections contre des milliers d'emails normaux, le modèle apprend « style email d'affaires = normal » ; les négatifs sont en anglais alors que la plupart des scénarios sont en français.
+- Décision : le v1 reste le détecteur en service, avec le défaut mesuré sur Enron à déclarer. Le v2 n'est pas retenu. Prochaine étape : embeddings multilingues + régression logistique, même protocole.
+- Limites : scénarios écrits par l'auteur ; un seul tirage de l'échantillon Enron ; emails Enron pré-tokenisés (minuscules, ponctuation espacée).
