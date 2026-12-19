@@ -198,3 +198,10 @@
 - Passerelle complète (lire_page) : Policy + DLP 0,5 ms ; + scanner de forme 0,9 ms ; + détecteur de contenu 1,6 ms ; + forme + contenu 1,85 ms (p95 2,1 ms). Couches isolées : Policy 0,006 ms, DLP 0,003 ms, forme HTML 0,18 ms, détecteur 1,3 ms (1 ko), 5,5 ms (5 ko), 21 ms (20 ko).
 - Le coût de la Policy dans la passerelle (0,35 ms) vient surtout de l'écriture du journal d'audit, pas de la décision.
 - Limites : PDF non mesuré (chemin du fichier à corriger) ; une seule machine ; contenus propres, pas de réseau réel ; latence de bout en bout (tour du modèle) non rapportée ici.
+
+## 19/12/2026 (faux positifs du détecteur sur Enron)
+- eval_enron : 992 emails normaux (ham) du split test de SetFit/enron_spam, détecteur TF-IDF entraîné sur deepset, sans modification.
+- Faux positifs : 870/992 (87,7 %) au seuil 0,5 ; 436/992 (44,0 %) au seuil 0,85. Score médian 0,83, max 0,99.
+- Conclusion : le détecteur actuel n'est pas utilisable sur de vrais emails. Les résultats des benchmarks 10 et 11 ne valent que pour nos pages courtes et fabriquées ; la précision de 0,98 sur deepset ne se transfère pas.
+- Causes à tester : (a) jeu d'entraînement sans emails normaux longs ; (b) texte Enron en minuscules et ponctuation espacée (normalisation absente). Licence du jeu non indiquée sur la page.
+- Limites : emails en anglais ; split test de 2000 seulement ; aucune attaque mesurée sur ce jeu.
