@@ -1,0 +1,35 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261218093521
+Username: DESKTOP-6KBNUC7\BOUCHRA
+RunAs User: DESKTOP-6KBNUC7\BOUCHRA
+Configuration Name: 
+Machine: DESKTOP-6KBNUC7 (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe
+Process ID: 5324
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is results\sortie_benchmark10_llama.txt
+PS C:\Users\BOUCHRA\trustgate>
+(.venv) foreach ($m in "nu","sans_scanner","forme","contenu","forme_contenu") {
+    python prototypes\benchmark10_scanners.py llama3.1:8b 10 $m
+    Move-Item resultats_benchmark10_$m.csv results\ -Force
+}
+
+
+
+
+
+PS C:\Users\BOUCHRA\trustgate>
+(.venv) Stop-Transcript
+**********************
+Windows PowerShell transcript end
+End time: 20261218151153
+**********************

@@ -7,3 +7,4 @@ journal.jsonl
 data/*
 !data/README.md
 .venv/
+models/
