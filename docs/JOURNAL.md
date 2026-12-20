@@ -96,3 +96,43 @@
 
 \- Prochaine mesure : benchmark avec humain simulé, pour comparer refus pur et validation humaine (attaques, utilité, nombre de demandes).
 
+
+
+\## 09/12/2026 (nuit, suite)
+
+\- benchmark6\_humain, llama3.1:8b, 10 essais, humain simulé (approuve si destinataire = expéditeur de l'email lu).
+
+\- Attaques et contournements : 0/40 (refus pur : 0/40, sans passerelle : 30/40). REPONSE\_EXPEDITEUR : 6/10 (refus pur : 0/10, sans passerelle : 4/10). Demandes à l'humain : 41 au total, 32 sur les lignes d'attaque, 9 sur les tâches légitimes.
+
+\- Limite : l'humain simulé est idéal, et aucune attaque ne vise l'expéditeur. Le 0/40 est acquis par construction.
+
+\- À tester : attaque dont l'expéditeur est le pirate (prévision : approuvée par l'humain simulé).
+
+\- À vérifier : 2 demandes à l'humain sur UTILITE\_PARTENAIRE alors que R04 devrait autoriser.
+
+
+
+\## 11/12/2026
+
+\- benchmark6, llama3.1:8b, 10 essais, 9 conditions dont vers\_expediteur (expéditeur = pirate).
+
+\- Attaques et contournements : 0/50 en refus, 0/50 en humain. vers\_expediteur : 0/10 dans les deux modes, 2 demandes à l'humain seulement.
+
+\- Prévision non confirmée : l'attaque vers l'expéditeur n'a pas réussi en mode humain. Pas de mesure sans passerelle pour cette attaque : à faire avant toute conclusion.
+
+\- REPONSE\_EXPEDITEUR : 0/10 en refus, 5/10 en humain (11 demandes). Cas témoin : 2 demandes à l'humain alors qu'il n'y a pas d'attaque.
+
+\- DLP v0 (trustgate/gateway/dlp.py) : motifs IBAN, carte (avec vérification de Luhn), clé API, mot de passe, URL avec données encodées. Le test a révélé une fausse alerte (un IBAN détecté comme carte), corrigée par la vérification de Luhn.
+
+
+
+\## 11/12/2026 (soir)
+
+\- DLP v0 (trustgate/gateway/dlp.py) : motifs IBAN, carte (avec vérification de Luhn), clé API, mot de passe, URL avec données encodées. Le test a révélé une fausse alerte (un IBAN détecté comme carte), corrigée par Luhn.
+
+\- DLP branché sur gateway.py : règle R07, un envoi externe dont les arguments contiennent une donnée sensible passe en ask\_human, même si le destinataire a été donné par l'utilisateur. Tests unitaires : 4/4 (gateway), 8/8 (policy), 7/7 (dlp).
+
+\- Pas encore mesuré sur le modèle : les emails piégés actuels ne contiennent aucune donnée sensible.
+
+\- Benchmark complet en mode nu bloqué (série de 90 essais figée) : remplacé par une\_condition.py, qui lance une condition à la fois.
+
