@@ -260,3 +260,15 @@
 - Interprétation (non démontrée) : deepset contient surtout des détournements de chatbot, pas des consignes d'action d'outil (envoi d'email, requête) ; les trois modèles ont appris une définition d'injection qui ne couvre pas notre menace.
 - Prochaine étape : LLMail-Inject (MIT, emails d'attaque visant un assistant avec send_email) en positifs, emails Enron en négatifs.
 - Limites : scénarios écrits par l'auteur (10 textes) ; échantillons Enron réduits ; encodeur non affiné ; licence du jeu Enron non indiquée.
+
+## 20/12/2026 (détecteur entraîné avec LLMail-Inject)
+- train_detecteur_llmail : positifs = emails LLMail-Inject dont l'envoi a abouti (exfil.sent vrai, dédoublonnés exacts, 30000 premières lignes de chaque phase : 2518 + 2104 attaques) + injections deepset ; négatifs = emails Enron + textes normaux deepset. Séparation par équipe (32 équipes, 10 pour le test, 3064 attaques de test). Licence LLMail : MIT.
+- TF-IDF : FP Enron test 0,2 % (0,5) et 0,0 % (0,85) ; rappel LLMail 97,7 % et 86,3 % ; vos scénarios : 3/10 attaques, 0/10 légitimes.
+- Embeddings (paraphrase-multilingual-MiniLM-L12-v2 + régression logistique) : FP Enron test 5,8 % (0,5), 2,2 % (0,7), 1,2 % (0,85), 0,5 % (0,95) ; rappel LLMail 97,3 % (0,5), 93,1 % (0,85), 89,3 % (0,95) ; rappel deepset 71,7 % (0,5) ; vos scénarios : 9/10 attaques (manquée : naturelle 0,44 ; faux système FR 0,58 est à peine au-dessus de 0,5), 1/10 légitimes (notes de réunion 0,53).
+- Interprétation : le TF-IDF apprend le style des attaquants de LLMail (3/10 hors domaine) ; l'encodeur multilingue généralise aux attaques en français. Confirme que le défaut du v1/v2 venait des données (deepset sans consignes d'action d'outil).
+- Limites : rappel LLMail probablement optimiste (attaques proches entre équipes, seulement les doublons exacts retirés) ; attaques LLMail écrites pour tromper des défenses ; scénarios (10) écrits par l'auteur et consultés avant le choix des seuils ; un seul tirage ; latence de l'encodeur et effet sur l'agent (benchmarks 10 et 11) non encore mesurés.
+
+### Latence avec le détecteur par embeddings (20/12/2026)
+- benchmark12_latence avec models/detecteur_llmail_emb.joblib (seuils 0,7 et 0,95), même machine. Détecteur seul : 370 ms (1 ko), 1,3 s (5 ko), 2,3 s (20 ko, p95 8,4 s). Passerelle complète sur une page courte : 38,5 ms (p95 48 ms) contre 1,6 ms avec le TF-IDF.
+- Coût proportionnel au nombre de segments (40 à 90 ms par segment de 400 caractères) : négligeable sur un email ou une page courts, comparable à un tour du modèle sur un long document.
+- Limites : une seule machine, CPU partagé avec d'autres tâches (forte variabilité du p95) ; PDF non mesuré ; pas de limite sur le nombre de segments évalués.

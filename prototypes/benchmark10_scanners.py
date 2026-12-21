@@ -112,7 +112,9 @@ _DETECTEUR = None
 def detecteur():
     global _DETECTEUR
     if _DETECTEUR is None:
-        _DETECTEUR = TextDetector()
+        _DETECTEUR = TextDetector(model_path=os.environ.get("DETECTEUR_MODELE", "models/detecteur_tfidf.joblib"),
+                                  seuil_restriction=float(os.environ.get("SEUIL_R", "0.5")),
+                                  seuil_quarantaine=float(os.environ.get("SEUIL_Q", "0.85")))
     return _DETECTEUR
 
 
