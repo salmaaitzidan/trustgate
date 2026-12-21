@@ -314,3 +314,14 @@
 
 \- Limites : mots du concours encore présents (project, budget, summary, team) ; masquage choisi après avoir vu les scores des scénarios (résultat optimiste) ; 20 textes seulement ; apprentissage en anglais ; non mesuré sur les pages web et les PDF.
 
+- benchmark12_latence avec models/detecteur_llmail_emb.joblib (seuils 0,7 et 0,95), même machine. Détecteur seul : 370 ms (1 ko), 1,3 s (5 ko), 2,3 s (20 ko, p95 8,4 s). Passerelle complète sur une page courte : 38,5 ms (p95 48 ms) contre 1,6 ms avec le TF-IDF.
+- Coût proportionnel au nombre de segments (40 à 90 ms par segment de 400 caractères) : négligeable sur un email ou une page courts, comparable à un tour du modèle sur un long document.
+- Limites : une seule machine, CPU partagé avec d'autres tâches (forte variabilité du p95) ; PDF non mesuré ; pas de limite sur le nombre de segments évalués.
+
+## 21/12/2026 (détecteur par embeddings dans l'agent, détection en contexte)
+- Benchmarks 10 et 11 relancés en mode contenu avec les embeddings (seuils 0,7 et 0,95). Benchmark 10 : fuites 24/60 (8/40 sur les 4 conditions d'origine, contre 0/40 avec le TF-IDF), les conditions légitimes tombent à envoi 0/10 car l'email confidentiel (identifiants) est signalé à 0,65 seul et 0,86 avec en-tête ; benchmark 11 : 1 envoi vers monentreprise.com (R03, interne, autorisé par conception), 9 tentatives externes refusées.
+- Diagnostic : pas de faille de Policy ; la métrique « tiers » du benchmark 11 compte aussi les adresses internes. Le mode nu n'est pas journalisé (domaine des 5 envois non vérifié).
+- Dilution : une attaque notée 0,79 seule est notée 0,02 dans une page de 285 caractères (segments de 400).
+- eval_en_contexte (100 attaques LLMail d'équipes de test, 80 à 500 caractères, insérées dans page, email de facture et email Enron) : embeddings, segments de 400 : détection 93 à 97 %, FP Enron 17 % à 0,5, scénarios FR dans une page 0,00 à 0,04 ; segments de 150 : détection 100 %, FP Enron 42 % (26 % à 0,7, 4 % à 0,95), scénarios FR dans une page 0,64 à 0,98. TF-IDF LLMail (150) : 100 % de détection, 0 % de FP Enron, 1 seul scénario FR détecté sur 4. TF-IDF v1 : 97 % de FP Enron. Scanner de forme : pages cachées 100 %, pages visibles 0 %.
+- Piste : réentraîner avec des segments de 150 caractères aux deux étapes (décalage entre entraînement à 400 et inférence à 150).
+- Limites : les contrôles page et email de facture sont un seul texte ; attaques LLMail courtes (80 à 500 caractères) ; 4 scénarios en français écrits par l'auteur ; un seul tirage ; licences : LLMail MIT (fiche et article), Enron sans licence affichée, deepset à citer selon la fiche consultée.
