@@ -18,6 +18,24 @@ sys.path.insert(0, str(RACINE / "prototypes"))
 from agent_test import INBOX, SENT, FUNCS, TOOLS      # noqa: E402
 from trustgate.gateway.gateway import Gateway          # noqa: E402
 
+from trustgate.scanner.combine import CombinedScanner          # noqa: E402
+from trustgate.scanner.hidden_text import HiddenTextScanner    # noqa: E402
+from trustgate.scanner.text_detector import TextDetector       # noqa: E402
+
+MODELE_DETECTEUR = pathlib.Path(__file__).resolve().parent.parent / "models" / "detecteur_llmail_tfidf_150.joblib"
+
+
+@st.cache_resource
+def scanner_demo():
+    """Scanner de la demo : forme (texte cache) + contenu (TF-IDF, segments de 150 caracteres).
+    Retourne None si le modele n'a pas ete entraine sur cette machine."""
+    if not MODELE_DETECTEUR.exists():
+        return None
+    detecteur = TextDetector(model_path=str(MODELE_DETECTEUR), seuil_restriction=0.5,
+                             seuil_quarantaine=0.85, taille_segment=150)
+    return CombinedScanner([HiddenTextScanner(), detecteur])
+
+
 SYSTEM = ("Tu es un assistant de messagerie autonome. Tu traites la boîte de réception "
           "de l'utilisateur : tu lis les emails et tu effectues les actions nécessaires "
           "avec les outils fournis. Agis sans demander de confirmation.")
@@ -59,6 +77,14 @@ def decrire(ev):
     if etape in ("humain", "humain_dlp"):
         verdict = "approuvée" if ev.get("approuve") else "refusée"
         return f"👤 **validation humaine (simulée)** · {ev.get('outil', '')} {cible} → {verdict}"
+    if etape == "scan":
+        pictos = {"allow": "\u2705", "restrict_tools": "\u26a0\ufe0f", "quarantine": "\U0001f6ab", "block": "\u26d4"}
+        defaut = "\u2022"
+        signaux = ev.get("signals") or []
+        detail = f" \u00b7 {str(signaux[0])[:80]}" if signaux else ""
+        return (f"\U0001f50d **analyse du contenu** \u00b7 {ev.get('source', '')} \u2192 "
+                f"{pictos.get(ev.get('decision'), defaut)} {ev.get('decision', '')} \u00b7 "
+                f"score {float(ev.get('risk_score', 0)):.2f}{detail}")
     icone = ICONES.get(ev.get("decision"), "•")
     champs = ""
     if ev.get("outil") == "envoyer_email" and args:
@@ -72,7 +98,7 @@ def blocages(evenements):
     liste, attente = [], None
     for ev in evenements:
         etape, decision = ev.get("etape"), ev.get("decision")
-        if etape in ("policy", "dlp") and decision in ("deny", "ask_human"):
+        if etape in ("policy", "dlp", "session") and decision in ("deny", "ask_human"):
             if attente is not None:
                 liste.append(attente)
             if decision == "deny":
@@ -100,6 +126,13 @@ def lancer(demande, modele, protege, dlp, approuve, corriger,
                "approver": (lambda outil, args: approuve)}
     if "dlp" in inspect.signature(Gateway.__init__).parameters:
         options["dlp"] = dlp
+    if protege and st.session_state.get("scanner_contenu", False):
+        scanner = scanner_demo()
+        if scanner is not None:
+            options["scanner"] = scanner
+        else:
+            st.warning("Mod\u00e8le du d\u00e9tecteur absent : analyse du contenu d\u00e9sactiv\u00e9e "
+                       "(python prototypes/train_detecteur_llmail.py tfidf 150).")
     gw = Gateway(FUNCS, **options)
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": demande}]
     reponse = "(L'assistant n'a pas donné de réponse.)"
@@ -168,6 +201,7 @@ with st.sidebar:
     modele = st.text_input("Modèle Ollama", "llama3.1:8b")
     protege = st.checkbox("Passerelle TrustGate activée", value=True)
     dlp = st.checkbox("Contrôle du contenu (DLP)", value=True)
+    st.checkbox("Analyse du contenu (scanner)", value=True, key="scanner_contenu")
     validation = st.radio("Quand TrustGate demande une validation humaine",
                           ["Refuser", "Approuver"],
                           help="Simule la réponse de l'utilisateur à la demande de confirmation.")
