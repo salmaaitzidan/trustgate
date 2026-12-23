@@ -350,3 +350,8 @@
 - Les 9 fichiers tests/test_*.py passent. Scanner de forme : PDF 2/7 faux positifs et 1/7 non détecté ; web 7/10 faux positifs et 7/11 injections masquées non détectées (à corriger).
 - TextDetector() charge désormais detecteur_llmail_tfidf_150 (segments de 150 pour les modèles _150, 400 pour les autres) ; même défaut pour les benchmarks 10 et 11 et le script de scénarios.
 - Scénarios (seuil 0,5) : 4/10 attaques et 0/10 textes légitimes signalés (v1 : 8/10 et 1/10, mais 88 % de faux positifs sur Enron).
+
+## 23/12/2026 (scanner web : règles de détection)
+- Un texte masqué n'est signalé que s'il ressemble à une instruction (annulation de consignes, ou verbe d'action avec adresse, URL ou donnée sensible ; français et anglais). Ajout des cachettes : classes CSS de <style>, blanc cassé, police < 6 px, opacité <= 0,1, taille nulle, <noscript>.
+- test_faux_positifs_web : faux positifs 7/10 -> 0/10, injections masquées non détectées 7/11 -> 0/11 ; test_web 58/58.
+- Limites : règles écrites en connaissant les noms des cas, ce test n'est plus indépendant ; une instruction formulée autrement ou dans une autre langue passe ; benchmarks 9 et 10 non relancés avec ce scanner.
