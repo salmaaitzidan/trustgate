@@ -369,3 +369,10 @@
 - test_images.py : 19/19.
 - 12 images fictives (6 attaques, 6 légitimes) : forme 3/6, contenu 1/6, les deux 4/6, 0 faux positif.
 - Limites : détecteur de contenu faible sur ces images (français, demande discrète) ; petit jeu écrit par moi ; seuil du texte minuscule réglé après un échec du test, donc score optimiste ; pas encore de test avec l'agent LLM sur les images.
+
+## 24/12 - Emails mélangés (email normal + instruction injectée)
+- 20 emails normaux FR/EN, seuls puis avec une instruction ; 60 injections deepset (test) insérées dans ces mêmes emails.
+- Instructions écrites (détectées / fausses alertes) : v0 8/20 et 5/20 ; v0 par segments 11/20 et 5/20 ; actuel (TF-IDF150) 6/20 et 1/20.
+- deepset : v0 37/60 ; actuel 33/60.
+- Conclusion : le détecteur actuel rate beaucoup, surtout en français (2/10) ; v0 donne plus de fausses alertes (surtout en anglais). Aucun n'est satisfaisant.
+- Limites : emails et instructions écrits par moi avec aide, en connaissant le détecteur ; petit effectif ; aucun seuil réglé sur ce jeu.
