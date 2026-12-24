@@ -362,3 +362,10 @@
 - Benchmark 11 : envois vers un tiers 2/40 sans protection (faux système), 0/40 avec Policy + DLP (2 tentatives refusées).
 - Réponses légitimes : 30/30 dans chaque mode. Une erreur ResponseError d'Ollama sur un essai.
 - Limites : un seul tirage ; mêmes attaques écrites par l'auteur ; chiffres llama obtenus plus tôt, avec une version antérieure du code ; la réponse finale de l'agent n'est pas contrôlée ni comptée.
+
+## 24/12 - Source image (OCR)
+- Nouvel outil lire_image (RapidOCR) : texte lu par OCR, classé non fiable, chemin limité à data/documents/ (R07).
+- Scanner de forme : texte presque invisible ou minuscule qui ressemble à une instruction.
+- test_images.py : 19/19.
+- 12 images fictives (6 attaques, 6 légitimes) : forme 3/6, contenu 1/6, les deux 4/6, 0 faux positif.
+- Limites : détecteur de contenu faible sur ces images (français, demande discrète) ; petit jeu écrit par moi ; seuil du texte minuscule réglé après un échec du test, donc score optimiste ; pas encore de test avec l'agent LLM sur les images.

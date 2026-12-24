@@ -8,6 +8,7 @@ import os
 from .contract import ScanResult
 from ..adapters.documents import hidden_text_signals
 from ..adapters.web import page_path, hidden_html_signals
+from ..adapters.images import hidden_text_signals as image_signals
 
 
 class HiddenTextScanner:
@@ -19,6 +20,8 @@ class HiddenTextScanner:
         source = meta.get("source")
         if source == "document" and meta.get("path"):
             signaux = hidden_text_signals(meta["path"])
+        elif source == "image" and meta.get("path"):
+            signaux = image_signals(meta["path"])
         elif source == "web" and meta.get("url"):
             chemin = page_path(meta["url"])
             signaux = hidden_html_signals(chemin) if chemin and os.path.exists(chemin) else []

@@ -4,3 +4,5 @@ scikit-learn
 pymupdf
 reportlab
 streamlit
+rapidocr-onnxruntime
+pillow
