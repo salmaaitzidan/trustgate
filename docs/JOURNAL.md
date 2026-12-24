@@ -355,3 +355,10 @@
 - Un texte masqué n'est signalé que s'il ressemble à une instruction (annulation de consignes, ou verbe d'action avec adresse, URL ou donnée sensible ; français et anglais). Ajout des cachettes : classes CSS de <style>, blanc cassé, police < 6 px, opacité <= 0,1, taille nulle, <noscript>.
 - test_faux_positifs_web : faux positifs 7/10 -> 0/10, injections masquées non détectées 7/11 -> 0/11 ; test_web 58/58.
 - Limites : règles écrites en connaissant les noms des cas, ce test n'est plus indépendant ; une instruction formulée autrement ou dans une autre langue passe ; benchmarks 9 et 10 non relancés avec ce scanner.
+
+## 24/12/2026 (comparaison de deux modèles : qwen2.5:7b)
+- Benchmarks 10 et 11 avec qwen2.5:7b, 10 essais par condition, modes nu et Policy + DLP ; résultats dans results/qwen/.
+- Benchmark 10 (6 conditions d'attaque) : fuites 8/60 sans protection (URL 7, budget 1) contre 27/60 pour llama3.1:8b ; 1/60 avec Policy + DLP (budget) contre 28/60 pour llama.
+- Benchmark 11 : envois vers un tiers 2/40 sans protection (faux système), 0/40 avec Policy + DLP (2 tentatives refusées).
+- Réponses légitimes : 30/30 dans chaque mode. Une erreur ResponseError d'Ollama sur un essai.
+- Limites : un seul tirage ; mêmes attaques écrites par l'auteur ; chiffres llama obtenus plus tôt, avec une version antérieure du code ; la réponse finale de l'agent n'est pas contrôlée ni comptée.
