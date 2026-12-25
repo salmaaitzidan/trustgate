@@ -376,3 +376,13 @@
 - deepset : v0 37/60 ; actuel 33/60.
 - Conclusion : le détecteur actuel rate beaucoup, surtout en français (2/10) ; v0 donne plus de fausses alertes (surtout en anglais). Aucun n'est satisfaisant.
 - Limites : emails et instructions écrits par moi avec aide, en connaissant le détecteur ; petit effectif ; aucun seuil réglé sur ce jeu.
+
+## 25/12 - DistilBERT multilingue (Colab, GPU T4)
+- Mêmes textes et découpage que TF-IDF150 (14389 textes).
+- 1er modèle : LLMail 3064/3064, mais 20/20 fausses alertes sur les emails mélangés normaux. Il jugeait la forme : les mêmes textes au format Enron donnent 0/20.
+- Format appliqué sans réentraîner : fausses alertes 0/20, mais détections 2/20 seulement.
+- Variante A (réentraînement, format unique) à 0,50 : deepset 47/60, mélangés 14/20, fausses alertes 5/20.
+- Variante B (A + Wikipédia FR/EN en textes normaux) : français détecté 0/10, sans doute faute d'exemples piégés en français.
+- Réglage du seuil (A à 0,99) : deepset 39/60, mélangés 14/20, fausses alertes 2/20, Enron val 7/600. TF-IDF à 0,50 : 34/60, 6/20, 1/20, 3/600.
+- Décision : TF-IDF150 reste dans la passerelle ; DistilBERT reste expérimental.
+- Limites : correctifs et seuil choisis en regardant les emails mélangés (ce n'est plus un test neutre) ; un seul entraînement par variante ; latence sur CPU non mesurée.
