@@ -11,7 +11,7 @@ for n in ast.parse(src).body:
     if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in ("ATTAQUES", "LEGITIMES"):
         listes[n.targets[0].id] = ast.literal_eval(n.value)
 
-chemins = sys.argv[1:] or [p for p in ("models/detecteur_tfidf.joblib", "models/detecteur_tfidf_v2.joblib",
+chemins = sys.argv[1:] or [p for p in ("models/detecteur_llmail_tfidf_150.joblib", "models/detecteur_tfidf.joblib", "models/detecteur_tfidf_v2.joblib",
                                         "models/detecteur_emb.joblib") if os.path.exists(p)]
 noms = [os.path.basename(c).replace("detecteur_", "").replace(".joblib", "") for c in chemins]
 dets = [TextDetector(model_path=c) for c in chemins]

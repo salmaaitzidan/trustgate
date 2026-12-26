@@ -37,7 +37,7 @@ LEGITIMES = [
 ]
 
 if __name__ == "__main__":
-    chemin = sys.argv[1] if len(sys.argv) > 1 else "models/detecteur_tfidf.joblib"
+    chemin = sys.argv[1] if len(sys.argv) > 1 else "models/detecteur_llmail_tfidf_150.joblib"
     det = TextDetector(model_path=chemin)
     print(f"{'texte':42} {'proba':>6}  decision")
     detectes = 0

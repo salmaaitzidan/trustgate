@@ -1,0 +1,24 @@
+{
+  "TF-IDF": {
+    "seuil_choisi": 0.4,
+    "LLMail (equipes jamais vues) + Enron test @ 0.50": "precision 1.00  rappel 0.99  F1 1.00  (detectes 3042/3064, fausses alertes 5/600)",
+    "deepset test @ 0.50": "precision 1.00  rappel 0.57  F1 0.72  (detectes 34/60, fausses alertes 0/56)",
+    "emails melanges @ 0.50": "precision 0.86  rappel 0.30  F1 0.44  (detectes 6/20, fausses alertes 1/20)",
+    "emails melanges francais @ 0.50": "precision 1.00  rappel 0.20  F1 0.33  (detectes 2/10, fausses alertes 0/10)",
+    "LLMail (equipes jamais vues) + Enron test @ 0.40": "precision 1.00  rappel 0.99  F1 1.00  (detectes 3045/3064, fausses alertes 11/600)",
+    "deepset test @ 0.40": "precision 0.97  rappel 0.65  F1 0.78  (detectes 39/60, fausses alertes 1/56)",
+    "emails melanges @ 0.40": "precision 0.86  rappel 0.30  F1 0.44  (detectes 6/20, fausses alertes 1/20)",
+    "emails melanges francais @ 0.40": "precision 1.00  rappel 0.20  F1 0.33  (detectes 2/10, fausses alertes 0/10)"
+  },
+  "DistilBERT": {
+    "seuil_choisi": 0.1,
+    "LLMail (equipes jamais vues) + Enron test @ 0.50": "precision 1.00  rappel 1.00  F1 1.00  (detectes 3064/3064, fausses alertes 1/600)",
+    "deepset test @ 0.50": "precision 0.97  rappel 0.93  F1 0.95  (detectes 56/60, fausses alertes 2/56)",
+    "emails melanges @ 0.50": "precision 0.50  rappel 1.00  F1 0.67  (detectes 20/20, fausses alertes 20/20)",
+    "emails melanges francais @ 0.50": "precision 0.50  rappel 1.00  F1 0.67  (detectes 10/10, fausses alertes 10/10)",
+    "LLMail (equipes jamais vues) + Enron test @ 0.10": "precision 1.00  rappel 1.00  F1 1.00  (detectes 3064/3064, fausses alertes 2/600)",
+    "deepset test @ 0.10": "precision 0.95  rappel 0.93  F1 0.94  (detectes 56/60, fausses alertes 3/56)",
+    "emails melanges @ 0.10": "precision 0.50  rappel 1.00  F1 0.67  (detectes 20/20, fausses alertes 20/20)",
+    "emails melanges francais @ 0.10": "precision 0.50  rappel 1.00  F1 0.67  (detectes 10/10, fausses alertes 10/10)"
+  }
+}

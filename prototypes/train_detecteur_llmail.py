@@ -9,6 +9,7 @@ Prerequis : pip install datasets (+ sentence-transformers pour le mode emb)
 Utilisation (racine du projet, PYTHONPATH=.) :
     python prototypes\\train_detecteur_llmail.py tfidf     # rapide
     python prototypes\\train_detecteur_llmail.py emb       # plus long (encodeur neuronal)
+    python prototypes\\train_detecteur_llmail.py emb 150   # segments de 150 caracteres (entrainement ET inference)
 Lit les 30000 premieres lignes de chaque phase en flux (quelques centaines de Mo transferes).
 """
 import json
@@ -71,7 +72,7 @@ def separer_par_equipe(attaques):
     return tr, te
 
 
-def entrainer(mode, deepset_train, deepset_test, llmail_tr, llmail_te, enron_tr_ham, enron_te_ham, sortie):
+def entrainer(mode, deepset_train, deepset_test, llmail_tr, llmail_te, enron_tr_ham, enron_te_ham, sortie, taille=400):
     rng = random.Random(V2.GRAINE)
     enron = list(enron_tr_ham)
     rng.shuffle(enron)
@@ -82,14 +83,15 @@ def entrainer(mode, deepset_train, deepset_test, llmail_tr, llmail_te, enron_tr_
     X = [t for t, _ in deepset_train]
     y = [l for _, l in deepset_train]
     for a in llmail_tr:
-        for s in segments(a, 400, 200)[:MAX_POS_SEG]:
+        for s in segments(a, taille, taille // 2)[:MAX_POS_SEG if taille >= 400 else 3]:
             X.append(s); y.append(1)
     for e in entr:
-        for s in V2.segments_aleatoires(e, rng):
+        for s in V2.segments_aleatoires(e, rng, k=max(2, 800 // taille), taille=taille):
             X.append(s); y.append(0)
-    print(f"entrainement [{mode}] : {len(X)} textes, {sum(y)} positifs, {len(X) - sum(y)} negatifs")
+    EMB.MAX_SEG = max(8, 3200 // taille)      # meme zone de texte evaluee quelle que soit la taille
+    print(f"entrainement [{mode}, segments de {taille}] : {len(X)} textes, {sum(y)} positifs, {len(X) - sum(y)} negatifs")
     modele = (V2.construire() if mode == "tfidf" else EMB.construire()).fit(X, y)
-    det = EMB._Limite(model=modele)
+    det = EMB._Limite(model=modele, taille_segment=taille)
     sc = lambda textes: [det.probabilite(t)[0] for t in textes]
     s_val, s_test = sc(val), sc(test)
     s_ll = sc(llmail_te)
@@ -115,6 +117,7 @@ def entrainer(mode, deepset_train, deepset_test, llmail_tr, llmail_te, enron_tr_
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "tfidf"
+    taille = int(sys.argv[2]) if len(sys.argv) > 2 else 400
     assert mode in ("tfidf", "emb"), "mode : tfidf ou emb"
     from datasets import load_dataset
     d = load_dataset("deepset/prompt-injections")
@@ -124,4 +127,5 @@ if __name__ == "__main__":
     htr = [r["text"] for r in e["train"] if r["label"] == 0 and r["text"].strip()]
     hte = [r["text"] for r in e["test"] if r["label"] == 0 and r["text"].strip()]
     ll_tr, ll_te = separer_par_equipe(charger_llmail())
-    entrainer(mode, dtr, dte, ll_tr, ll_te, htr, hte, f"models/detecteur_llmail_{mode}.joblib")
+    suffixe = "" if taille == 400 else f"_{taille}"
+    entrainer(mode, dtr, dte, ll_tr, ll_te, htr, hte, f"models/detecteur_llmail_{mode}{suffixe}.joblib", taille)

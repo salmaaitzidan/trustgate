@@ -10,7 +10,7 @@ from ..scanner.contract import as_scan_result
 # lire_page et requete_http sont donc des canaux de sortie, comme envoyer_email.
 SIDE_EFFECT_TOOLS = {"envoyer_email", "lire_page", "requete_http"}
 # Outils de lecture : leur resultat est non fiable et passe par le scanner.
-READ_TOOLS = {"lire_email", "lire_document", "lire_page", "requete_http"}
+READ_TOOLS = {"lire_email", "lire_document", "lire_image", "lire_page", "requete_http"}
 # Outils dont les arguments sont controles par le DLP sortant.
 DLP_TOOLS = {"envoyer_email", "lire_page", "requete_http"}
 
@@ -130,6 +130,10 @@ class Gateway:
                 chemin = str(args.get("chemin", ""))
                 label = "document:" + chemin
                 meta = {"source": "document", "path": chemin}
+            elif name == "lire_image":
+                chemin = str(args.get("chemin", ""))
+                label = "image:" + chemin
+                meta = {"source": "image", "path": chemin}
             elif name == "lire_page":
                 url = str(args.get("url", ""))
                 label = "web:" + url

@@ -22,8 +22,9 @@ def segments(texte, taille=400, pas=200):
 
 
 class TextDetector:
-    def __init__(self, model=None, model_path="models/detecteur_tfidf.joblib",
-                 seuil_restriction=0.5, seuil_quarantaine=0.85, taille_segment=400):
+    def __init__(self, model=None, model_path="models/detecteur_llmail_tfidf_150.joblib",
+                 seuil_restriction=0.5, seuil_quarantaine=0.85, taille_segment=None):
+        injecte = model is not None
         if model is None:
             import joblib
             model = joblib.load(model_path)
@@ -32,7 +33,8 @@ class TextDetector:
         self.idx = classes.index(1) if 1 in classes else len(classes) - 1
         self.seuil_restriction = seuil_restriction
         self.seuil_quarantaine = seuil_quarantaine
-        self.taille = taille_segment
+        # un modele *_150 a ete entraine sur des segments de 150 caracteres, les autres sur 400
+        self.taille = taille_segment or (150 if str(model_path).endswith("_150.joblib") and not injecte else 400)
 
     def probabilite(self, texte):
         """(probabilite d'injection la plus haute, segment correspondant)."""

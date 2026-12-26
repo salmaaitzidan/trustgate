@@ -4,4 +4,7 @@ scikit-learn
 pymupdf
 reportlab
 streamlit
+rapidocr-onnxruntime
+pillow
+
 sentence-transformers

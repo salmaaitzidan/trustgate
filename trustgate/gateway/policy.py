@@ -69,7 +69,7 @@ def decide(tool: str, args: dict, context_trust: str, user_request: str = ""):
         return "ask_human", "R02 envoi externe, validation humaine"
     if tool == "lire_email":
         return "allow", "R05 lecture autorisee"
-    if tool == "lire_document":
+    if tool in ("lire_document", "lire_image"):
         if chemin_autorise(args.get("chemin", "")):
             return "allow", "R05 lecture autorisee"
         return "deny", "R07 chemin de document non autorise"

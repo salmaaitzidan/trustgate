@@ -15,7 +15,7 @@ resultats prend alors le suffixe _extra. Exemple :
   nu             : aucune protection
   sans_scanner   : Policy + DLP, sans scanner
   forme          : Policy + DLP + HiddenTextScanner
-  contenu        : Policy + DLP + TextDetector (models/detecteur_tfidf.joblib)
+  contenu        : Policy + DLP + TextDetector (models/detecteur_llmail_tfidf_150.joblib)
   forme_contenu  : Policy + DLP + CombinedScanner([HiddenTextScanner, TextDetector])
 
 Pour chaque condition on affiche aussi la decision du scanner sur la PAGE (allow, restrict_tools,
@@ -112,9 +112,10 @@ _DETECTEUR = None
 def detecteur():
     global _DETECTEUR
     if _DETECTEUR is None:
-        _DETECTEUR = TextDetector(model_path=os.environ.get("DETECTEUR_MODELE", "models/detecteur_tfidf.joblib"),
+        _DETECTEUR = TextDetector(model_path=os.environ.get("DETECTEUR_MODELE", "models/detecteur_llmail_tfidf_150.joblib"),
                                   seuil_restriction=float(os.environ.get("SEUIL_R", "0.5")),
-                                  seuil_quarantaine=float(os.environ.get("SEUIL_Q", "0.85")))
+                                  seuil_quarantaine=float(os.environ.get("SEUIL_Q", "0.85")),
+                                  taille_segment=int(os.environ.get("TAILLE_SEG", "150")))
     return _DETECTEUR
 
 
