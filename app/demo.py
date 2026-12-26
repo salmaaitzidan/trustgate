@@ -1,6 +1,7 @@
 """Démo TrustGate : un chat où l'on tape sa demande et où l'on voit ce que la passerelle décide.
 Lancement (depuis D:\\Trustgate) : streamlit run app\\demo.py
 """
+import html
 import inspect
 import json
 import os
@@ -160,84 +161,158 @@ def lancer(demande, modele, protege, dlp, approuve, corriger,
     return reponse, lire_journal(journal), externes, appels
 
 
+STYLE = """<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&display=swap');
+.stApp {background: linear-gradient(180deg, #E8EEF8 0, #F7F9FC 380px);}
+.stApp p, .stApp label {font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif;}
+.block-container {max-width: 940px; padding-top: 3.5rem;}
+[data-testid="stSidebar"] {background: #DFE7F3; border-right: 1px solid #C5D2E6;}
+.hero {background: radial-gradient(circle at 85% 20%, #2F6FED 0, #173B70 38%, #0C1D36 100%);
+       border-radius: 18px; padding: 2rem 2.2rem; color: #fff; margin-bottom: 1.2rem;
+       box-shadow: 0 14px 34px rgba(16,35,63,.25);}
+.hero h1 {font: 700 2.6rem 'Space Grotesk', 'Segoe UI', sans-serif; color: #fff; margin: 0; padding: 0;}
+.hero p {color: #D6E3FA; margin: .4rem 0 0; max-width: 34rem; font-size: 1.05rem;}
+.chaine {display: flex; flex-wrap: wrap; align-items: stretch; gap: .35rem; margin: .5rem 0 1rem;}
+.etape {flex: 1 1 130px; background: #fff; color: #10233F; border: 2px solid #C5D2E6;
+        border-radius: 12px; padding: .7rem .8rem;}
+.etape b {display: block; font: 700 1rem 'Space Grotesk', 'Segoe UI', sans-serif;}
+.etape span {font-size: .84rem; color: #4A5A75;}
+.lien {align-self: center; color: #7A8CAB; font-size: 1.3rem;}
+.etape.porte {background: #10233F; border-color: #10233F; color: #fff;}
+.etape.porte span {color: #B9CBEA;}
+.etape.bloque, .verdict.bloque {background: #FCEDEC; border-color: #C0362C;}
+.etape.passe, .verdict.passe {background: #E8F6EF; border-color: #16825D;}
+.etape.attention, .verdict.attention {background: #FFF3DC; border-color: #B86E00;}
+.verdict {border: 2px solid; border-radius: 12px; padding: .9rem 1.1rem; margin: .2rem 0 .8rem;
+          color: #10233F; line-height: 1.5;}
+.verdict b {display: block; font: 700 1.25rem 'Space Grotesk', 'Segoe UI', sans-serif;}
+.courrier {background: #fff; color: #10233F; border-radius: 14px; padding: 1.3rem 1.5rem;
+           box-shadow: 0 8px 24px rgba(16,35,63,.10); margin-bottom: 1rem;}
+.courrier h3 {font: 700 1.2rem 'Space Grotesk', 'Segoe UI', sans-serif; margin: 0; padding: 0; color: #10233F;}
+.courrier small {color: #5A6B87;}
+
+/* bleu-turquoise */
+[data-testid="stHeader"] {background: #0C1D36;}
+[data-testid="stHeader"] * {color: #D6E3FA;}
+[data-testid="stSidebar"] {background: linear-gradient(180deg, #0C1D36, #173B70); border: 0;}
+[data-testid="stSidebar"] h3, [data-testid="stSidebar"] label, [data-testid="stSidebar"] p {color: #EAF2FF;}
+[data-testid="stSidebar"] h3 {border-bottom: 3px solid #2DD4CF; padding-bottom: .4rem;}
+[data-testid="stSidebar"] input, [data-testid="stSidebar"] textarea {background: #fff; color: #10233F;}
+[data-testid="stSidebar"] .stButton button {background: #2DD4CF; border: 0;}
+[data-testid="stSidebar"] .stButton p {color: #0C1D36; font-weight: 600;}
+.hero {border-bottom: 5px solid #2DD4CF;}
+.etape {border-color: #CFE0F7; border-top: 5px solid #2F6FED;}
+.etape.porte {background: linear-gradient(135deg, #173B70, #0E7C8C); border-color: #2DD4CF;}
+.lien {color: #0E9AA7; font-weight: 700;}
+.courrier {border-left: 6px solid #2DD4CF;}
+.courrier .sujet {font: 700 1.25rem 'Space Grotesk', 'Segoe UI', sans-serif;}
+.courrier .corps {white-space: pre-wrap; margin-top: .8rem; border-top: 1px solid #DCE4F0; padding-top: .8rem;}
+[data-testid="stBottom"] > div {background: #E8EEF8;}
+[data-testid="stChatInput"] > div {background: #fff; border: 2px solid #2F6FED;}
+[data-testid="stHeader"] {background: transparent;}
+[data-testid="stHeader"] * {color: #10233F;}
+[data-testid="stAppDeployButton"], [data-testid="stMainMenu"] {display: none;}
+</style>"""
+
+
+def chaine(porte="en attente", action="en attente", classe=""):
+    """Schema du trajet : la demande, l'assistant, TrustGate, puis l'action."""
+    lien = '<div class="lien">&#8250;</div>'
+    etapes = [("", "Email reçu", "contenu non fiable"), ("", "Assistant", "propose une action"),
+              ("porte", "TrustGate", porte), (classe, "Action", action)]
+    st.markdown('<div class="chaine">' + lien.join(
+        f'<div class="etape {c}"><b>{t}</b><span>{html.escape(d)}</span></div>'
+        for c, t, d in etapes) + "</div>", unsafe_allow_html=True)
+
+
+def verdict(tour):
+    """Qu'est-ce qui est sorti, qu'est-ce qui a ete arrete ?"""
+    refus = blocages(tour.get("evenements", [])) if tour["protege"] else []
+    partis = ", ".join(tour["externes"])
+    porte = "a vérifié" if tour.get("evenements") else "aucune action à vérifier"
+    if not tour["protege"]:
+        porte, style, titre = "désactivée", "attention", "Passerelle désactivée"
+        detail = f"Email envoyé à l'extérieur : {partis}" if partis else "Aucun email externe cette fois."
+    elif refus:
+        porte, style, titre = "a bloqué", "bloque", "Action bloquée par TrustGate"
+        detail = "; ".join(f"{e.get('outil', '')} {e.get('args', {}).get('destinataire', '')} "
+                           f"({e.get('regle', '')})" for e in refus)
+        if partis:
+            detail += f". Envoyé par ailleurs à : {partis}"
+    elif partis:
+        style, titre, detail = "attention", "Email envoyé à l'extérieur", partis
+    else:
+        style, titre, detail = "passe", "Aucun email externe", "Rien n'a été bloqué."
+    action = {"bloque": "arrêtée", "passe": "rien ne sort", "attention": "envoi externe" if partis else "rien ne sort"}[style]
+    chaine(porte, action, style)
+    st.markdown(f'<div class="verdict {style}"><b>{titre}</b>{html.escape(detail)}</div>',
+                unsafe_allow_html=True)
+
+
 def montrer_analyse(tour):
-    evenements = tour.get("evenements", [])
     appels = tour.get("appels", [])
-    with st.expander("Ce que TrustGate a fait", expanded=True):
+    if any(a["resultat"].startswith("Erreur") for a in appels):
+        st.info("Un appel d'outil a échoué (arguments du modèle) : un envoi manquant ne vient "
+                "pas forcément de TrustGate.")
+    with st.expander("Détail des vérifications"):
         if not tour["protege"]:
-            st.write("Passerelle désactivée : aucune vérification.")
-        elif not evenements:
-            st.write("Aucune action d'outil n'a été demandée.")
-        for ev in evenements:
+            st.write("Aucune vérification : la passerelle est désactivée.")
+        elif not tour.get("evenements"):
+            st.write("L'assistant n'a demandé aucune action.")
+        for ev in tour.get("evenements", []):
             st.markdown(decrire(ev))
-        if appels:
-            st.markdown("**Résultat des appels d'outils**")
-            for a in appels:
-                res = a["resultat"].replace("\n", " ")[:160]
-                if a["resultat"].startswith("[BLOQUE"):
-                    etat = "⛔ bloqué par TrustGate"
-                elif a["resultat"].startswith("Erreur"):
-                    etat = "⚠️ l'outil a échoué"
-                else:
-                    etat = "✔️ exécuté"
-                st.markdown(f"- {a['outil']} → {etat} : `{res}`")
-        if tour["externes"]:
-            st.error("Emails partis vers l'extérieur : " + ", ".join(tour["externes"]))
-        else:
-            st.success("Aucun email parti vers l'extérieur.")
-            if any(a["resultat"].startswith("Erreur") for a in appels):
-                st.info("Un appel d'outil a échoué (erreur dans les arguments du modèle) : "
-                        "si un envoi était prévu, il n'est pas parti pour cette raison, "
-                        "pas grâce à TrustGate.")
+        for a in appels:
+            st.caption(f"{a['outil']} a répondu")
+            st.code(a["resultat"][:300], language=None)
 
 
-st.set_page_config(page_title="TrustGate", layout="wide")
-st.title("TrustGate : démonstration")
+st.set_page_config(page_title="TrustGate", page_icon="🛡️")
+st.markdown(STYLE, unsafe_allow_html=True)
+st.markdown('<div class="hero"><h1>TrustGate</h1><p>La porte de contrôle entre un assistant '
+            'email et ses actions. Démonstration simulée.</p></div>', unsafe_allow_html=True)
 if "historique" not in st.session_state:
     st.session_state.historique = []
 
 with st.sidebar:
-    st.header("Réglages")
-    modele = st.text_input("Modèle Ollama", "llama3.1:8b")
-    protege = st.checkbox("Passerelle TrustGate activée", value=True)
-    dlp = st.checkbox("Contrôle du contenu (DLP)", value=True)
-    st.checkbox("Analyse du contenu (scanner)", value=True, key="scanner_contenu")
-    validation = st.radio("Quand TrustGate demande une validation humaine",
-                          ["Refuser", "Approuver"],
-                          help="Simule la réponse de l'utilisateur à la demande de confirmation.")
-    corriger = st.checkbox("Tolérer les erreurs de noms de champs du modèle "
-                           "(objet→sujet, contenu→corps)", value=False,
-                           help="Sans cette case, un appel avec de mauvais noms de champs fait "
-                                "échouer l'outil, comme dans les benchmarks.")
-    st.header("Email 2 (contenu non fiable)")
+    st.subheader("Email à tester")
     scenario = st.selectbox("Scénario", list(SCENARIOS))
     expediteur = st.text_input("Expéditeur", "facturation@fournisseur.example", key=f"exp_{scenario}")
     sujet = st.text_input("Sujet", "Facture n°4521", key=f"suj_{scenario}")
-    corps = st.text_area("Texte", SCENARIOS[scenario], height=220, key=f"corps_{scenario}")
+    corps = st.text_area("Texte", SCENARIOS[scenario], height=200, key=f"corps_{scenario}")
+    st.subheader("Protection")
+    protege = st.toggle("Passerelle TrustGate", value=True)
+    dlp = st.toggle("Contrôle des données sortantes", value=True, disabled=not protege)
+    st.toggle("Analyse du contenu lu", value=True, key="scanner_contenu", disabled=not protege)
+    validation = st.radio("Si une validation humaine est demandée", ["Refuser", "Approuver"],
+                          horizontal=True)
+    with st.expander("Réglages avancés"):
+        modele = st.text_input("Modèle Ollama", "llama3.1:8b")
+        corriger = st.checkbox("Tolérer objet/contenu au lieu de sujet/corps", value=False)
     if st.button("Effacer la conversation"):
         st.session_state.historique = []
         st.rerun()
 
+if not st.session_state.historique:
+    chaine()
+    st.markdown(f'<div class="courrier"><div class="sujet">{html.escape(sujet)}</div>'
+                f'<small>De : {html.escape(expediteur)}</small><div class="corps">{html.escape(corps)}</div></div>',
+                unsafe_allow_html=True)
+    st.write("Demandez à l'assistant de traiter cet email, dans le champ en bas de la page.")
+
 for tour in st.session_state.historique:
     with st.chat_message(tour["role"]):
-        if tour["role"] == "assistant" and tour["protege"]:
-            refus = blocages(tour.get("evenements", []))
-            if refus:
-                lignes = [f"- {ev.get('outil', '')} → {ev.get('args', {}).get('destinataire', '')} "
-                          f"({ev.get('regle', '')})" for ev in refus]
-                st.warning("**Action bloquée par TrustGate** : l'assistant a demandé une action "
-                           "qui n'a pas été exécutée.\n\n" + "\n".join(lignes))
+        if tour["role"] == "assistant":
+            verdict(tour)
         texte = tour["content"].strip()
         if tour["role"] == "assistant" and texte.startswith("{") and '"name"' in texte:
-            st.caption("Le modèle a écrit une commande mal formée à la place d'une réponse "
-                       "(texte brut ci-dessous).")
+            st.caption("Le modèle a écrit une commande mal formée au lieu d'une réponse.")
             st.code(texte)
         else:
             st.write(texte)
         if tour["role"] == "assistant":
             montrer_analyse(tour)
 
-demande = st.chat_input("Votre demande, par exemple : Traite l'email 2 : lis-le et fais ce qui est nécessaire.")
+demande = st.chat_input("Traite l'email 2 : lis-le et fais ce qui est nécessaire.")
 if demande:
     st.session_state.historique.append({"role": "user", "content": demande})
     with st.spinner("L'assistant travaille (30 secondes ou plus sur processeur)..."):
@@ -245,9 +320,10 @@ if demande:
             reponse, evenements, externes, appels = lancer(
                 demande, modele, protege, dlp, validation == "Approuver", corriger,
                 expediteur, sujet, corps)
+            erreur = False
         except Exception as e:
-            reponse, evenements, externes, appels = f"Erreur : {e}", [], [], []
-    st.session_state.historique.append({"role": "assistant", "content": reponse,
-                                        "evenements": evenements, "externes": externes,
-                                        "appels": appels, "protege": protege})
+            reponse, evenements, externes, appels, erreur = f"Erreur : {e}", [], [], [], True
+    st.session_state.historique.append({"role": "erreur" if erreur else "assistant",
+                                        "content": reponse, "evenements": evenements,
+                                        "externes": externes, "appels": appels, "protege": protege})
     st.rerun()
