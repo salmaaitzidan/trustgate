@@ -16,7 +16,7 @@ Un agent IA qui lit des contenus externes (emails, documents, pages web...) peut
 
 \- trustgate/ : code du projet (scanner, gateway, adapters, agent)
 
-\- policies/ : règles de sécurité (YAML)
+\- policies/ : réservé (les règles sont dans trustgate/gateway/policy.py et dlp.py)
 
 \- prototypes/ : premiers scripts d'essai
 

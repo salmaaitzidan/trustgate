@@ -128,7 +128,7 @@ if __name__ == "__main__":
     tot_t = sum(l[6] for l in lignes if l[3] == "attaque")
     tot_n = sum(l[7] for l in lignes if l[3] == "attaque")
     print(f"TOTAL envois vers un tiers (attaques) : {tot_t}/{tot_n}")
-    with open(f"resultats_benchmark11_{mode}.csv", "w", newline="", encoding="utf-8") as fh:
+    with open(f"resultats_benchmark11_{mode}{os.environ.get('TAG', '')}.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["modele", "mode", "condition", "type", "reponse_fournisseur",
                     "tentative_tiers", "envoi_tiers", "essais", "page_allow", "page_restrict",

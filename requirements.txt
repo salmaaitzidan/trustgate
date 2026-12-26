@@ -4,3 +4,4 @@ scikit-learn
 pymupdf
 reportlab
 streamlit
+sentence-transformers

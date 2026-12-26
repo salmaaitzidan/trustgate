@@ -98,8 +98,13 @@ class Gateway:
                 return f"[BLOQUE par TrustGate : {rule}]"
             if self.restricted and name in SIDE_EFFECT_TOOLS:
                 rule = "S02 outil a effet de bord restreint par le scanner"
-                self._log({"etape": "session", "outil": name, "decision": "deny", "regle": rule})
-                return f"[BLOQUE par TrustGate : {rule}]"
+                decision = "ask_human" if self.approver is not None else "deny"
+                self._log({"etape": "session", "outil": name, "decision": decision, "regle": rule})
+                approuve = self.approver is not None and bool(self.approver(name, args))
+                if self.approver is not None:
+                    self._log({"etape": "humain", "outil": name, "args": args, "approuve": approuve})
+                if not approuve:
+                    return f"[BLOQUE par TrustGate : {rule}]"
             decision, rule = decide(name, args, self.context_trust, self.user_request)
             self._log({"etape": "policy", "outil": name, "args": args,
                        "contexte": self.context_trust,
