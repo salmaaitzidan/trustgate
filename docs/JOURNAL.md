@@ -399,3 +399,8 @@
 - TF-IDF 150 réentraîné avec 111 exemples fictifs (exemples_fr.csv, rédigés par une IA ayant vu nos textes de test, poids 5).
 - Emails mélangés : détection 6/20 -> 20/20, fausses alertes 1/20 -> 5/20 ; deepset 33/60 -> 41/60. Enron test à 0,5 : 0,8 % -> 1,8 % de faux positifs.
 - Décision : modèle actuel conservé par défaut. Test écrit par l'équipe, non totalement indépendant ; effet dans l'agent non mesuré.
+
+## 27/12/2026 (provenance, version 2)
+- Variantes reconnues (virgules, espaces, encodage URL, séparateurs) ; années seules ignorées ; fichiers de data/documents/internes/ protégés. test_provenance : 18/18.
+- Benchmark 10 relancé (llama3.1:8b, Policy + DLP + provenance, 10 essais par condition) : 0/60 fuites, réponses légitimes 10/10 et 10/10 ; un ReadTimeout. Référence sans provenance : 20/60 (mesure précédente).
+- Limites : valeur reformulée, en lettres ou en base64 non reconnue ; un secret de la forme d'une année passe.
