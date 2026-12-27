@@ -394,3 +394,8 @@
 - S02 : après restrict_tools, la passerelle demande une validation humaine quand un approbateur existe, et refuse sinon.
 - Démo : nouvelle présentation ; essais manuels avec email, PDF et page web. Une réponse finale de l'agent a annoncé des envois que la passerelle avait refusés.
 - Essais avec le détecteur à embeddings (résultats négatifs) : le découpage par ligne donne 0/60 fuites mais bloque aussi les réponses légitimes. Non retenu.
+
+## 27/12/2026 (exemples français, expérimental)
+- TF-IDF 150 réentraîné avec 111 exemples fictifs (exemples_fr.csv, rédigés par une IA ayant vu nos textes de test, poids 5).
+- Emails mélangés : détection 6/20 -> 20/20, fausses alertes 1/20 -> 5/20 ; deepset 33/60 -> 41/60. Enron test à 0,5 : 0,8 % -> 1,8 % de faux positifs.
+- Décision : modèle actuel conservé par défaut. Test écrit par l'équipe, non totalement indépendant ; effet dans l'agent non mesuré.
