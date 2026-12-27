@@ -1,4 +1,4 @@
-# TrustGate : état d'avancement (23/12/2026)
+# TrustGate : état d'avancement (27/12/2026)
 
 Document de suivi, à tenir à jour. Chaque chiffre renvoie à une entrée de `docs/JOURNAL.md` et à un fichier de `results/`.
 Légende : ✅ fait, ◐ partiel, ❌ pas fait.
@@ -18,8 +18,10 @@ Légende : ✅ fait, ◐ partiel, ❌ pas fait.
 | Détecteur de contenu | ◐ | Plusieurs versions comparées, aucune ne couvre les attaques discrètes en français (voir §3) |
 | Combinaison des scanners et contrat `ScanResult` | ✅ | Décisions allow, restrict_tools, quarantine, block ; règles S02 et S03 |
 | Démo Streamlit | ✅ | Policy, DLP, humain simulé et, depuis le 23/12, analyse du contenu |
-| DistilBERT affiné | ❌ | Remplacé par un encodeur de phrases non affiné (comparaison faite) |
-| DOCX, image avec OCR, audio | ❌ | À déclarer en perspectives |
+| DistilBERT affiné | ◐ | Entraîné et évalué (25/12), reste expérimental |
+| Image avec OCR | ✅ | RapidOCR, 19/19 vérifications ; pas encore testée avec l'agent |
+| DOCX, audio | ❌ | À déclarer en perspectives |
+| Suivi de provenance (P01) | ✅ | Benchmark 10 : fuites 20/60 → 0/60 (27/12) ; une valeur reformulée passe |
 | Outil d'écriture de fichier | ❌ | |
 | Rapport et soutenance | ❌ | |
 
@@ -32,7 +34,7 @@ Légende : ✅ fait, ◐ partiel, ❌ pas fait.
 | 4-5 | ✅ baseline scikit-learn (deepset, puis LLMail) | ✅ passerelle v0 comparée avec et sans protection |
 | 6-7 | ◐ jeu équilibré (LLMail, Enron, deepset), pas d'emails mixtes ; normalisation écrite mais non retenue | ✅ ask_human, DLP, étiquetage |
 | 8-9 | ◐ règles et mesure | ✅ page web, requête HTTP |
-| 10-11 | ❌ DistilBERT ; ◐ seuils (tableaux produits) | ◐ PDF fait ; DOCX et OCR non |
+| 10-11 | ◐ DistilBERT expérimental, seuils étudiés | ◐ PDF et OCR faits ; DOCX non |
 | 12 | ✅ intégration scanner et passerelle | ✅ |
 | 13 | ◐ évaluation du détecteur faite ; red teaming limité | ◐ évaluation de la passerelle faite ; red teaming limité |
 | 14 | ❌ rédaction et soutenance | ❌ |
@@ -82,4 +84,4 @@ Passerelle complète sur une page courte : 1,85 ms avec TF-IDF, 38,5 ms avec emb
 1. **Rapport** : plan, rédaction, figures et tableaux tirés du journal (⇒ aucune nouvelle mesure indispensable).
 2. **Soutenance** : déroulé de la démo (email normal, attaque détectée, attaque discrète arrêtée par la Policy, sans passerelle).
 3. Si le temps le permet : plus d'attaques en français pour le test hors domaine ; mesure de latence PDF ; deuxième modèle de langage sur un benchmark complet ; red teaming systématique.
-4. Perspectives (à déclarer, pas à faire) : DistilBERT affiné, DOCX, OCR, audio, BIPIA, VPI-Bench, AgentDojo.
+4. Perspectives (à déclarer, pas à faire) : DOCX, audio, BIPIA, VPI-Bench, AgentDojo.
