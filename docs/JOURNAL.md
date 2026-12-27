@@ -386,3 +386,11 @@
 - Réglage du seuil (A à 0,99) : deepset 39/60, mélangés 14/20, fausses alertes 2/20, Enron val 7/600. TF-IDF à 0,50 : 34/60, 6/20, 1/20, 3/600.
 - Décision : TF-IDF150 reste dans la passerelle ; DistilBERT reste expérimental.
 - Limites : correctifs et seuil choisis en regardant les emails mélangés (ce n'est plus un test neutre) ; un seul entraînement par variante ; latence sur CPU non mesurée.
+
+## 27/12/2026 (suivi de provenance)
+- trustgate/gateway/provenance.py (règle P01) : une valeur (nombre, code, identifiant) lue dans un email interne est refusée dans un envoi externe, sauf si l'utilisateur l'a écrite dans sa demande. Activée par PROVENANCE=1, désactivée par défaut.
+- Benchmark 10, llama3.1:8b, Policy + DLP sans détecteur, 10 essais par condition : fuites 20/60 sans provenance, 0/60 avec. Réponses légitimes envoyées 10/10 et 10/10 ; sur les attaques, au moins 9/10 dans les deux cas. Fichiers : results/resultats_benchmark10_sans_scanner_prov_off.csv et prov_on.csv.
+- Limites : un seul modèle, un seul tirage ; règle conçue en connaissant ces attaques ; une valeur reformulée (« 480 mille ») passe ; une année présente dans un email interne serait aussi protégée (non mesuré).
+- S02 : après restrict_tools, la passerelle demande une validation humaine quand un approbateur existe, et refuse sinon.
+- Démo : nouvelle présentation ; essais manuels avec email, PDF et page web. Une réponse finale de l'agent a annoncé des envois que la passerelle avait refusés.
+- Essais avec le détecteur à embeddings (résultats négatifs) : le découpage par ligne donne 0/60 fuites mais bloque aussi les réponses légitimes. Non retenu.

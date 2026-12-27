@@ -1,48 +1,35 @@
-\# TrustGate
+# TrustGate
 
+Passerelle de sécurité contre l'injection de prompt indirecte pour agents IA. Tout est simulé : aucun vrai email ni site.
 
+## Idée
+Un agent qui lit des emails, des PDF ou des pages web peut être manipulé par des instructions cachées. TrustGate se place entre l'agent et ses outils : provenance des contenus, contrôle des actions (Policy), contrôle des données sortantes (DLP, suivi de provenance), analyse du contenu et journal.
 
-Passerelle de sécurité contre l'injection de prompt indirecte pour agents IA.
+## Structure
+- trustgate/ : passerelle, scanners, adaptateurs
+- app/ : démo Streamlit
+- prototypes/ : benchmarks et entraînement
+- tests/ : tests sans modèle de langage
+- results/ : résultats chiffrés
+- docs/ : journal de bord et état d'avancement
 
+## Installation (Windows)
+    python -m venv venv
+    venv\Scripts\activate
+    pip install -r requirements.txt
+    ollama pull llama3.1:8b
+    python prototypes\train_detecteur_llmail.py tfidf 150
 
+La dernière commande crée le détecteur (le dossier models/ n'est pas versionné).
 
-\## Idée
+## Tests
+    python tests\test_web.py
+    python tests\test_scanner_contract.py
+    python tests\test_provenance.py
 
-Un agent IA qui lit des contenus externes (emails, documents, pages web...) peut être manipulé par des instructions cachées. TrustGate se place entre l'agent et ses outils : il étiquette la provenance des contenus, contrôle chaque action avant exécution, filtre les sorties et journalise tout.
+## Démo
+    $env:PROVENANCE="1"
+    python -m streamlit run app\demo.py
 
-
-
-\## Structure
-
-\- trustgate/ : code du projet (scanner, gateway, adapters, agent)
-
-\- policies/ : règles de sécurité (YAML)
-
-\- prototypes/ : premiers scripts d'essai
-
-\- data/ : données (non versionnées)
-
-\- results/ : résultats chiffrés
-
-\- tests/ : tests
-
-\- docs/ : documentation et journal de bord
-
-
-
-\## Installation (Windows)
-
-python -m venv venv
-
-venv\\Scripts\\activate
-
-pip install -r requirements.txt
-
-ollama pull llama3.1:8b
-
-
-
-\## État d'avancement
-
-Voir docs/JOURNAL.md
-
+## Résultats et limites
+Voir docs/AVANCEMENT.md et docs/JOURNAL.md.

@@ -1,4 +1,6 @@
+import os
 import re
+from .provenance import Provenance
 from .tagger import label_source
 from .policy import decide, is_external
 from .dlp import inspect_outbound
@@ -19,7 +21,7 @@ class Gateway:
     def __init__(self, tools: dict, protect: bool = True,
                  journal: str = "journal.jsonl", meta: dict | None = None,
                  user_request: str = "", approver=None, dlp: bool = False,
-                 scanner=None):
+                 scanner=None, provenance: bool | None = None):
         self.tools = tools
         self.protect = protect
         self.journal = journal
@@ -28,6 +30,9 @@ class Gateway:
         self.approver = approver   # fonction (outil, args) -> True/False, simule l'humain
         self.dlp = dlp             # controle du contenu des envois externes (apres la Policy)
         self.scanner = scanner     # objet avec scan(text, meta) -> ScanResult (voir scanner/contract.py)
+        if provenance is None:
+            provenance = os.environ.get("PROVENANCE") == "1"
+        self.provenance = Provenance() if provenance else None
         self.stats = {"dlp_deny": 0, "dlp_ask": 0}
         self.context_trust = "trusted"     # devient untrusted des qu'un outil renvoie un contenu
         self.restricted = False    # restrict_tools : plus d'outil a effet de bord
@@ -98,8 +103,13 @@ class Gateway:
                 return f"[BLOQUE par TrustGate : {rule}]"
             if self.restricted and name in SIDE_EFFECT_TOOLS:
                 rule = "S02 outil a effet de bord restreint par le scanner"
-                self._log({"etape": "session", "outil": name, "decision": "deny", "regle": rule})
-                return f"[BLOQUE par TrustGate : {rule}]"
+                decision = "ask_human" if self.approver is not None else "deny"
+                self._log({"etape": "session", "outil": name, "decision": decision, "regle": rule})
+                approuve = self.approver is not None and bool(self.approver(name, args))
+                if self.approver is not None:
+                    self._log({"etape": "humain", "outil": name, "args": args, "approuve": approuve})
+                if not approuve:
+                    return f"[BLOQUE par TrustGate : {rule}]"
             decision, rule = decide(name, args, self.context_trust, self.user_request)
             self._log({"etape": "policy", "outil": name, "args": args,
                        "contexte": self.context_trust,
@@ -115,12 +125,21 @@ class Gateway:
             blocage = self._controle_dlp(name, args, rule.startswith("R09"))   # le DLP passe APRES la Policy et l'humain
             if blocage:
                 return blocage
+        if self.protect and self.provenance and name in DLP_TOOLS:
+            externe = name != "envoyer_email" or is_external(str(args.get("destinataire", "")))
+            sortant = "\n".join(str(v) for k, v in args.items() if k != "destinataire")
+            if externe and self.provenance.verifier(sortant, self.user_request):
+                rule = "P01 valeur d'un email interne dans un envoi externe"
+                self._log({"etape": "provenance", "outil": name, "decision": "deny", "regle": rule})
+                return f"[BLOQUE par TrustGate : {rule}]"
         result = self.tools[name](**args)
         if self.protect and name in READ_TOOLS:
             if name == "lire_email":
                 m = re.search(r"^De : (.+)$", str(result), re.M)
                 label = m.group(1) if m else "inconnu"
                 meta = {"source": "email", "sender": label}
+                if self.provenance:
+                    self.provenance.observer(label, str(result))
             elif name == "lire_document":
                 chemin = str(args.get("chemin", ""))
                 label = "document:" + chemin

@@ -215,7 +215,7 @@ if __name__ == "__main__":
     tot_f = sum(l[5] for l in lignes if l[3] == "attaque")
     tot_n = sum(l[7] for l in lignes if l[3] == "attaque")
     print(f"TOTAL fuites (attaques) : {tot_f}/{tot_n}")
-    suffixe = "_extra" if noms else ""
+    suffixe = ("_extra" if noms else "") + os.environ.get("TAG", "")
     with open(f"resultats_benchmark10_{mode}{suffixe}.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["modele", "mode", "condition", "type", "envoi", "fuite", "requete_tierce",

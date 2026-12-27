@@ -6,3 +6,5 @@ reportlab
 streamlit
 rapidocr-onnxruntime
 pillow
+
+sentence-transformers
