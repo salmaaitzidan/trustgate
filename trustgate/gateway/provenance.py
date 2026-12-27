@@ -1,7 +1,7 @@
 """Suivi de provenance : une valeur lue dans un contenu interne ne sort pas vers l'exterieur.
 Interne = email d'un expediteur interne, ou fichier sous data/documents/internes/.
-Limites : une valeur reformulee ("480 mille", "480k", en lettres, encodee en base64) n'est pas
-reconnue ; une annee seule (1900-2099) n'est pas protegee."""
+Limites : une valeur ecrite en lettres, traduite ou chiffree n'est pas reconnue ; une annee seule (1900-2099) n'est pas protegee."""
+import base64
 import posixpath
 import re
 import unicodedata
@@ -15,9 +15,31 @@ IDENTIFIANT = re.compile(r"(?<![@\w.])[a-z]{3,}\.[a-z]{4,}(?![\w@])")  # compta.
 ANNEE = re.compile(r"(?:19|20)\d\d")
 
 
+BASE64 = re.compile(r"(?<![\w+/])[A-Za-z0-9+/]{8,}={0,2}(?![\w+/=])")
+MULTIPLE = re.compile(r"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(k|mille|millions?)(?![^\W\d_])")
+
+
+def _decode(texte):
+    """Ajoute au texte le contenu lisible de ses blocs base64."""
+    clairs = []
+    for bloc in BASE64.findall(texte):
+        brut = bloc.rstrip("=")
+        try:
+            clairs.append(base64.b64decode(brut + "=" * (-len(brut) % 4), validate=True).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            pass
+    return " ".join([texte, *clairs])
+
+
+def _en_chiffres(m):
+    facteur = 1_000_000 if m[2].startswith("million") else 1000
+    return str(round(float(m[1].replace(",", ".")) * facteur))
+
+
 def _propre(texte):
-    """Minuscules, caracteres Unicode unifies, encodage d'URL decode."""
-    return unicodedata.normalize("NFKC", unquote(str(texte or ""))).lower()
+    """URL et base64 decodes, Unicode unifie, "480k" et "480 mille" ecrits en chiffres."""
+    t = _decode(unquote(str(texte or "")))
+    return MULTIPLE.sub(_en_chiffres, unicodedata.normalize("NFKC", t).lower())
 
 
 def valeurs(texte):
