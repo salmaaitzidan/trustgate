@@ -156,6 +156,8 @@ class Gateway:
                 url = str(args.get("url", ""))
                 label = "http:" + url
                 meta = {"source": "http", "url": url}
+            if self.provenance and name in ("lire_document", "lire_image"):
+                self.provenance.observer_fichier(str(args.get("chemin", "")), str(result))
             self.tag(label, str(result))
             return self._scanner(label, result, meta)
         return result
