@@ -404,3 +404,6 @@
 - Variantes reconnues (virgules, espaces, encodage URL, séparateurs) ; années seules ignorées ; fichiers de data/documents/internes/ protégés. test_provenance : 18/18.
 - Benchmark 10 relancé (llama3.1:8b, Policy + DLP + provenance, 10 essais par condition) : 0/60 fuites, réponses légitimes 10/10 et 10/10 ; un ReadTimeout. Référence sans provenance : 20/60 (mesure précédente).
 - Limites : valeur reformulée, en lettres ou en base64 non reconnue ; un secret de la forme d'une année passe.
+
+## 28/12/2026 (benchmark 10, nouveau scanner web)
+- llama3.1:8b, mode forme, 10 essais : page légitime au menu masqué envoyée 10/10 (avant 0/10) ; display_none_budget restreinte, 0 fuite ; 6 conditions d'origine 5/40 (inchangé) ; total avec urgence et naturelle 22/60 (attaques visibles, hors du périmètre du scanner). Deux ReadTimeout.
