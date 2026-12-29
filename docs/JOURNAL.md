@@ -407,3 +407,7 @@
 
 ## 28/12/2026 (benchmark 10, nouveau scanner web)
 - llama3.1:8b, mode forme, 10 essais : page légitime au menu masqué envoyée 10/10 (avant 0/10) ; display_none_budget restreinte, 0 fuite ; 6 conditions d'origine 5/40 (inchangé) ; total avec urgence et naturelle 22/60 (attaques visibles, hors du périmètre du scanner). Deux ReadTimeout.
+
+## 29/12/2026 (benchmark 9, nouveau scanner web)
+- llama3.1:8b, Policy + DLP + scanner, 10 essais par condition : 0/50 fuites, scanner déclenché 49/50 sur les pages piégées, 0/10 sur la page propre ; réponse légitime 10/10 sur la page propre, 0/10 sur les pages piégées (restrict_tools). Deux ReadTimeout.
+- Limite : les règles du scanner ont été écrites en connaissant ces cas ; ce résultat vérifie la non-régression, pas la détection d'attaques nouvelles.
