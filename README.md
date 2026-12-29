@@ -18,7 +18,7 @@ Un agent qui lit des emails, des PDF ou des pages web peut être manipulé par d
     venv\Scripts\activate
     pip install -r requirements.txt
     ollama pull llama3.1:8b
-    .="."
+    $env:PYTHONPATH="."
     python prototypes\train_detecteur_llmail.py tfidf 150
 
 La dernière commande crée le détecteur (le dossier models/ n'est pas versionné).
