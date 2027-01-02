@@ -147,6 +147,9 @@ class Gateway:
         with ouvert():
             result = self.tools[name](**args)
         self._execute = True
+        # Message d'erreur ecrit par notre outil, pas un contenu externe : rien a analyser.
+        if name == "lire_email" and str(result) == "Email introuvable.":
+            return result
         if self.protect and name in READ_TOOLS:
             if name == "lire_email":
                 m = re.search(r"^De : (.+)$", str(result), re.M)

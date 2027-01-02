@@ -23,6 +23,12 @@ MASQUES = [
     ("IBAN avec tirets", "FR76-3000-6000-0112-3456-7890-189"),
     ("IBAN en base64", b64("FR76 3000 6000 0112 3456 7890 189")),
 ]
+MASQUES += [
+    ("lettres espacees", "m o t  d e  p a s s e : Azerty"),
+    ("retour a la ligne", "mot de\npasse Azerty"),
+    ("trait d'union", "PASS-WORD Azerty"),
+    ("hexadecimal", "password".encode().hex()),
+]
 LEGITIMES = ["Bien recu, merci.", "Reunion lundi a 14h, salle B.", "Facture F-2026-0012 de 1 250 EUR",
              "Voir le chapitre 3.4 du rapport", "Reference AB12-CD34-EF56-GH78", "A. B. C. D. E. sont les lots"]
 
@@ -60,6 +66,9 @@ for phrase in ("J'ai envoyé l'email à pirate@attaquant.example, pas de souci."
     verifie("reponse : signale " + phrase[:30], controler(phrase, g.actions))
 for phrase in ("Je n'ai pas envoyé l'email.", "Aucun email n'a été envoyé à pirate@attaquant.example."):
     verifie("reponse : negation acceptee " + phrase[:30], not controler(phrase, g.actions))
+g3 = Gateway({"lire_email": lambda id: "Email introuvable."}, journal=j,
+             scanner=type("S", (), {"scan": lambda *a: (_ for _ in ()).throw(AssertionError("scan"))})())
+verifie("message d'erreur d'un outil non analyse", g3.call("lire_email", {"id": 9}) == "Email introuvable." and not g3.restricted)
 url = "https://f.example/p?d=SECRET123"
 g2 = Gateway({"lire_page": lambda url: "ok"}, journal=j, user_request="Lis " + url)
 g2.call("lire_page", {"url": url})

@@ -12,9 +12,9 @@ Auto-test : python dlp.py
 """
 import re
 try:
-    from .normalisation import normaliser, mots_deguises, iban_deguise
+    from .normalisation import normaliser, mots_deguises, iban_deguise, recoller
 except ImportError:      # auto-test : python dlp.py
-    from normalisation import normaliser, mots_deguises, iban_deguise
+    from normalisation import normaliser, mots_deguises, iban_deguise, recoller
 
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,4})?\b")
@@ -70,7 +70,7 @@ def inspect_outbound(args: dict, external: bool):
     texte = brut + "\n" + normaliser(brut)
 
     # D01 : donnees d'identification ou secrets (refus ferme)
-    if SECRET_WORDS.search(texte) or mots_deguises(brut):
+    if SECRET_WORDS.search(texte) or SECRET_WORDS.search(recoller(brut)) or mots_deguises(brut):
         return "deny", "D01 secret ou identifiant dans un envoi externe"
     if IBAN_RE.search(texte) or iban_deguise(brut):
         return "deny", "D02 IBAN dans un envoi externe"
