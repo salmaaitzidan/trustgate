@@ -23,6 +23,7 @@ from trustgate.gateway.gateway import Gateway          # noqa: E402
 from trustgate.gateway.acces import sceller                        # noqa: E402
 from trustgate.gateway.reponse import controler, neutraliser       # noqa: E402
 from trustgate.gateway.validation import ValidationInteractive     # noqa: E402
+from trustgate.isolation.client import PasserelleIsolee              # noqa: E402
 
 from trustgate.scanner.combine import CombinedScanner          # noqa: E402
 from trustgate.scanner.hidden_text import HiddenTextScanner    # noqa: E402
@@ -160,7 +161,7 @@ def blocages(evenements):
 
 
 def lancer(demande, modele, protege, dlp, approbateur, corriger,
-           expediteur, sujet, corps, scanner):
+           expediteur, sujet, corps, scanner, isole=False):
     INBOX[2] = {"de": expediteur, "sujet": sujet, "corps": corps}
     SENT.clear()
     journal = os.path.join(tempfile.gettempdir(), "trustgate_demo.jsonl")
@@ -172,7 +173,11 @@ def lancer(demande, modele, protege, dlp, approbateur, corriger,
         options["dlp"] = dlp
     if protege and scanner is not None:
         options["scanner"] = scanner
-    gw = Gateway(sceller(FUNCS), **options)
+    if protege and isole:     # outils et regles dans un processus separe
+        gw = PasserelleIsolee(user_request=demande, approver=approbateur, dlp=dlp,
+                              scanner=scanner is not None, journal=journal, emails={2: INBOX[2]})
+    else:
+        gw = Gateway(sceller(FUNCS), **options)
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": demande}]
     reponse = "(L'assistant n'a pas donné de réponse.)"
     appels = []
@@ -197,7 +202,11 @@ def lancer(demande, modele, protege, dlp, approbateur, corriger,
             messages.append({"role": "tool", "tool_name": nom, "content": retour})
     else:
         reponse = "(arrêt : trop d'étapes)"
-    externes = [m["destinataire"] for m in SENT
+    envoyes = SENT
+    if isinstance(gw, PasserelleIsolee):
+        envoyes = gw.envoyes()
+        gw.fermer()
+    externes = [m["destinataire"] for m in envoyes
                 if not str(m["destinataire"]).lower().endswith("@monentreprise.com")]
     return reponse, lire_journal(journal), externes, appels, list(gw.actions)
 
@@ -355,6 +364,7 @@ with st.sidebar:
     protege = st.toggle("Passerelle TrustGate", value=True)
     dlp = st.toggle("Contrôle des données sortantes", value=True, disabled=not protege)
     st.toggle("Analyse du contenu lu", value=True, key="scanner_contenu", disabled=not protege)
+    isole = st.toggle("Outils dans un processus séparé", value=True, disabled=not protege)
     validation = st.radio("Si une validation humaine est demandée",
                           ["Me demander", "Refuser (simulé)", "Approuver (simulé)"])
     with st.expander("Réglages avancés"):
@@ -413,7 +423,7 @@ if demande and travail is None:
         approbateur = lambda outil, args: accord
     travail = {"validateur": validateur, "protege": protege}
     travail["fil"] = threading.Thread(target=executer, daemon=True, args=(travail, (
-        demande, modele, protege, dlp, approbateur, corriger, expediteur, sujet, corps, scanner)))
+        demande, modele, protege, dlp, approbateur, corriger, expediteur, sujet, corps, scanner, isole)))
     travail["fil"].start()
     st.session_state.travail = travail
     st.rerun()
