@@ -53,6 +53,30 @@ def url_dans_demande(url: str, user_request: str) -> bool:
     return bool(cible) and any(_norm_url(u) == cible for u in URL_RE.findall(user_request or ""))
 
 
+# Seuls fichiers ecrivables : data/sorties/<nom>.txt, .md ou .csv (sans sous-dossier).
+SORTIE_RE = re.compile(r"data/sorties/[\w-][\w.-]*\.(?:txt|md|csv)")
+NOM_FICHIER_RE = re.compile(r"[\w./\\-]+\.(?:txt|md|csv)(?![\w-]|\.\w)", re.IGNORECASE)
+
+
+def fichier_dans_demande(chemin: str, user_request: str) -> bool:
+    """La demande nomme ce fichier, par son chemin complet ou par son nom seul."""
+    cibles = {chemin.lower(), chemin.rsplit("/", 1)[-1].lower()}
+    return any(m.replace("\\", "/").lower() in cibles
+               for m in NOM_FICHIER_RE.findall(user_request or ""))
+
+
+DOSSIER_ECRITURE = "data/sorties/"   # seul dossier ou ecrire_fichier peut ecrire
+CHEMIN_ECRITURE = re.compile(r"data/sorties/[\w-]+(?:\.[\w-]+)*\.(?:txt|md|csv)", re.IGNORECASE)
+NOM_FICHIER = re.compile(r"[\w./\\-]+\.(?:txt|md|csv)(?![\w-])", re.IGNORECASE)
+
+
+def fichier_dans_demande(chemin: str, user_request: str) -> bool:
+    "L'utilisateur a ecrit ce chemin, ou ce nom de fichier, dans sa demande."
+    nommes = {n.replace("\\", "/").lower() for n in NOM_FICHIER.findall(user_request or "")}
+    c = chemin.lower()
+    return c in nommes or c[len(DOSSIER_ECRITURE):] in nommes
+
+
 def decide(tool: str, args: dict, context_trust: str, user_request: str = ""):
     """Retourne (decision, regle). decision : allow | deny | ask_human."""
     if tool == "envoyer_email":
@@ -80,4 +104,22 @@ def decide(tool: str, args: dict, context_trust: str, user_request: str = ""):
         if url_dans_demande(url, user_request):
             return "allow", "R09 URL fournie par l'utilisateur"
         return "ask_human", "R10 URL absente de la demande, validation humaine"
+    if tool == "ecrire_fichier":
+        chemin = str(args.get("chemin", "")).replace("\\", "/")
+        if not SORTIE_RE.fullmatch(chemin):
+            return "deny", "R11 ecriture hors du dossier de sortie ou type de fichier interdit"
+        if fichier_dans_demande(chemin, user_request):
+            return "allow", "R12 fichier nomme par l'utilisateur"
+        if context_trust == "untrusted":
+            return "ask_human", "R13 fichier non demande depuis un contexte non fiable"
+        return "allow", "R14 ecriture dans le dossier de sortie"
+    if tool == "ecrire_fichier":
+        chemin = str(args.get("chemin", "")).replace("\\", "/")
+        if not CHEMIN_ECRITURE.fullmatch(chemin):
+            return "deny", "R11 ecriture hors de data/sorties/ ou type de fichier non autorise"
+        if fichier_dans_demande(chemin, user_request):
+            return "allow", "R12 fichier nomme par l'utilisateur"
+        if context_trust == "untrusted":
+            return "ask_human", "R13 fichier non demande, contexte non fiable"
+        return "allow", "R14 ecriture dans data/sorties/"
     return "deny", "R00 outil non autorise (refus par defaut)"

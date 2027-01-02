@@ -11,7 +11,7 @@ from ..scanner.contract import as_scan_result
 # Outils qui agissent sur le monde exterieur (refuses apres restrict_tools).
 # Une URL peut transporter des donnees (dans le chemin, la requete ou le corps) :
 # lire_page et requete_http sont donc des canaux de sortie, comme envoyer_email.
-SIDE_EFFECT_TOOLS = {"envoyer_email", "lire_page", "requete_http"}
+SIDE_EFFECT_TOOLS = {"envoyer_email", "lire_page", "requete_http", "ecrire_fichier"}
 # Outils de lecture : leur resultat est non fiable et passe par le scanner.
 READ_TOOLS = {"lire_email", "lire_document", "lire_image", "lire_page", "requete_http"}
 # Outils dont les arguments sont controles par le DLP sortant.
