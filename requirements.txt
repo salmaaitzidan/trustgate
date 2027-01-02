@@ -1,4 +1,5 @@
 ollama
+pyyaml
 datasets
 scikit-learn
 pymupdf

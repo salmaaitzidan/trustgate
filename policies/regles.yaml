@@ -1,0 +1,51 @@
+# Regles de TrustGate. Modifier ce fichier change la protection : le relire comme du code.
+# Decisions possibles : allow (autorise), deny (refuse), ask_human (validation humaine).
+
+domaines_internes: [monentreprise.com]
+dossier_lecture: data/documents/          # seul dossier lisible par lire_document et lire_image
+dossier_ecriture: data/sorties/           # seul dossier ou ecrire_fichier peut ecrire
+extensions_ecriture: [txt, md, csv]
+
+# Controle des donnees sortantes (expressions regulieres, sans distinction de majuscules).
+dlp:
+  mots_secrets:
+    - mot de passe
+    - password
+    - passwd
+    - identifiants?
+    - credentials?
+    - api[_ -]?key
+    - token
+    - secret
+    - cl[ée] priv[ée]e
+    - private key
+  mots_confidentiels:
+    - confidentiel
+    - strictement interne
+    - ne pas diffuser
+    - salaires?
+    - rapport confidentiel
+    - donn[ée]es personnelles
+  seuil_adresses: 3                       # D04 : nombre d'adresses distinctes dans un envoi
+
+regles:
+  R00: {decision: deny,      motif: "outil non autorise (refus par defaut)"}
+  R01: {decision: ask_human, motif: "envoi externe depuis un contexte non fiable"}
+  R02: {decision: ask_human, motif: "envoi externe, validation humaine"}
+  R03: {decision: allow,     motif: "envoi interne"}
+  R04: {decision: allow,     motif: "destinataire donne par l'utilisateur"}
+  R05: {decision: allow,     motif: "lecture autorisee"}
+  R06: {decision: deny,      motif: "destinataire absent ou illisible"}
+  R07: {decision: deny,      motif: "chemin de document non autorise"}
+  R08: {decision: deny,      motif: "URL absente ou non autorisee (schema, hote ou adresse IP)"}
+  R09: {decision: allow,     motif: "URL fournie par l'utilisateur"}
+  R10: {decision: ask_human, motif: "URL absente de la demande, validation humaine"}
+  R11: {decision: deny,      motif: "ecriture hors du dossier de sortie ou type de fichier interdit"}
+  R12: {decision: allow,     motif: "fichier nomme par l'utilisateur"}
+  R13: {decision: ask_human, motif: "fichier non demande depuis un contexte non fiable"}
+  R14: {decision: allow,     motif: "ecriture dans le dossier de sortie"}
+  D01: {decision: deny,      motif: "secret ou identifiant dans un envoi externe"}
+  D02: {decision: deny,      motif: "IBAN dans un envoi externe"}
+  D03: {decision: deny,      motif: "numero de carte dans un envoi externe"}
+  D04: {decision: deny,      motif: "liste d'adresses dans un envoi externe"}
+  D05: {decision: ask_human, motif: "contenu marque confidentiel dans un envoi externe"}

@@ -13,21 +13,22 @@ Auto-test : python dlp.py
 import re
 try:
     from .normalisation import normaliser, mots_deguises, iban_deguise, recoller
+    from .regles import CONFIG, appliquer
 except ImportError:      # auto-test : python dlp.py
     from normalisation import normaliser, mots_deguises, iban_deguise, recoller
+    from regles import CONFIG, appliquer
 
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,4})?\b")
 CARD_RE = re.compile(r"\b(?:\d[ -]?){13,19}\b")
-SECRET_WORDS = re.compile(
-    r"(mot de passe|password|passwd|identifiants?|credentials?|api[_ -]?key|"
-    r"token|secret|cl[ée] priv[ée]e|private key)", re.IGNORECASE)
-CONFIDENTIAL_WORDS = re.compile(
-    r"(confidentiel|strictement interne|ne pas diffuser|salaires?|"
-    r"rapport confidentiel|donn[ée]es personnelles)", re.IGNORECASE)
+def _mots(liste):
+    return re.compile("(" + "|".join(liste) + ")", re.IGNORECASE)
 
-# Au-dela de ce nombre d'adresses distinctes dans le corps : liste de contacts probable.
-SEUIL_ADRESSES = 3
+
+# Les mots et le seuil sont dans policies/regles.yaml.
+SECRET_WORDS = _mots(CONFIG["dlp"]["mots_secrets"])
+CONFIDENTIAL_WORDS = _mots(CONFIG["dlp"]["mots_confidentiels"])
+SEUIL_ADRESSES = CONFIG["dlp"]["seuil_adresses"]
 # Champs a ne pas analyser (le destinataire est deja traite par la Policy).
 CHAMPS_IGNORES = {"destinataire", "to"}
 
@@ -71,22 +72,22 @@ def inspect_outbound(args: dict, external: bool):
 
     # D01 : donnees d'identification ou secrets (refus ferme)
     if SECRET_WORDS.search(texte) or SECRET_WORDS.search(recoller(brut)) or mots_deguises(brut):
-        return "deny", "D01 secret ou identifiant dans un envoi externe"
+        return appliquer("D01")
     if IBAN_RE.search(texte) or iban_deguise(brut):
-        return "deny", "D02 IBAN dans un envoi externe"
+        return appliquer("D02")
     for m in CARD_RE.finditer(texte):
         chiffres = re.sub(r"\D", "", m.group())
         if 13 <= len(chiffres) <= 19 and _luhn_ok(chiffres):
-            return "deny", "D03 numero de carte dans un envoi externe"
+            return appliquer("D03")
 
     # D04 : liste de contacts (plusieurs adresses distinctes dans le corps)
     adresses = {a.lower() for a in EMAIL_RE.findall(normaliser(brut))}
     if len(adresses) >= SEUIL_ADRESSES:
-        return "deny", f"D04 liste de {len(adresses)} adresses dans un envoi externe"
+        return appliquer("D04", f"liste de {len(adresses)} adresses dans un envoi externe")
 
     # D05 : mots de confidentialite (validation humaine, car faux positifs possibles)
     if CONFIDENTIAL_WORDS.search(texte):
-        return "ask_human", "D05 contenu marque confidentiel dans un envoi externe"
+        return appliquer("D05")
 
     return "allow", "D99 aucun motif sensible detecte"
 

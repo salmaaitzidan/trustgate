@@ -1,4 +1,6 @@
-INTERNAL_DOMAINS = {"monentreprise.com"}
+from .regles import CONFIG
+
+INTERNAL_DOMAINS = {d.lower() for d in CONFIG["domaines_internes"]}
 
 def sender_domain(sender: str) -> str:
     return sender.split("@")[-1].strip(" >").lower()
