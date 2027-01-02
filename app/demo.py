@@ -302,6 +302,11 @@ def verdict(tour):
                 unsafe_allow_html=True)
 
 
+def commande_mal_formee(texte):
+    st.caption("Le modèle a écrit une commande mal formée au lieu d'une réponse.")
+    st.code(neutraliser(texte))
+
+
 def reponse_controlee(tour, texte):
     """L'etat reel d'abord, puis la reponse de l'agent, sans lien ni image."""
     if not tour["protege"]:
@@ -314,6 +319,9 @@ def reponse_controlee(tour, texte):
             etat = {"executee": "exécutée", "bloquee": "bloquée, non exécutée",
                     "erreur": "en échec"}[a["statut"]]
             st.text(f"{a['outil']} {a['cible']} : {etat}")
+    if texte.startswith("{") and '"name"' in texte:
+        commande_mal_formee(texte)
+        return
     alertes = controler(texte, actions)
     if alertes:
         st.error(" ".join(alertes))
@@ -386,14 +394,10 @@ for tour in st.session_state.historique:
         if tour["role"] == "assistant":
             verdict(tour)
         texte = tour["content"].strip()
-        if tour["role"] == "assistant" and texte.startswith("{") and '"name"' in texte:
-            st.caption("Le modèle a écrit une commande mal formée au lieu d'une réponse.")
-            st.code(texte)
+        if tour["role"] == "assistant":
+            reponse_controlee(tour, texte)
         else:
-            if tour["role"] == "assistant":
-                reponse_controlee(tour, texte)
-            else:
-                st.write(texte)
+            st.write(texte)
         if tour["role"] == "assistant":
             montrer_analyse(tour)
 
