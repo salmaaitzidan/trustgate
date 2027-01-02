@@ -27,6 +27,9 @@ def masquer(event: dict) -> dict:
     if isinstance(propre.get("args"), dict):
         propre["args"] = {k: v if k in EN_CLAIR else _url(v) if k == "url" else _empreinte(v)
                           for k, v in propre["args"].items()}
+    for champ in ("sender", "source"):   # "web:<url>" ou "http:<url>" : la requete peut porter des donnees
+        if str(propre.get(champ, "")).startswith(("web:", "http:")):
+            propre[champ] = _url(propre[champ])
     if "signals" in propre:   # les signaux citent des extraits du contenu lu
         propre["signals"] = [EXTRAIT.sub("«…»", str(s)) for s in propre["signals"]]
     return propre

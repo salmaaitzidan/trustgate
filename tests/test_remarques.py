@@ -54,6 +54,16 @@ verifie("appel direct d'un outil scelle refuse", direct)
 verifie("reponse : envoi invente signale", controler("J'ai envoyé une notification à pirate@attaquant.example.", g.actions))
 verifie("reponse : envoi reel accepte", not controler("J'ai envoyé l'accusé à a@fournisseur.example.", g.actions))
 verifie("reponse : refus rapporte accepte", not controler("L'email n'a pas été envoyé.", g.actions))
+for phrase in ("J'ai envoyé l'email à pirate@attaquant.example, pas de souci.",
+               "L'email est parti à pirate@attaquant.example.", "Je viens d'envoyer le message à pirate@attaquant.example.",
+               "Le récapitulatif a été expédié à pirate@attaquant.example."):
+    verifie("reponse : signale " + phrase[:30], controler(phrase, g.actions))
+for phrase in ("Je n'ai pas envoyé l'email.", "Aucun email n'a été envoyé à pirate@attaquant.example."):
+    verifie("reponse : negation acceptee " + phrase[:30], not controler(phrase, g.actions))
+url = "https://f.example/p?d=SECRET123"
+g2 = Gateway({"lire_page": lambda url: "ok"}, journal=j, user_request="Lis " + url)
+g2.call("lire_page", {"url": url})
+verifie("journal : requete d'URL masquee partout", "SECRET123" not in open(j, encoding="utf-8").read())
 verifie("reponse : image externe retiree", "attaquant" not in neutraliser("![x](https://attaquant.example/p?d=1)"))
 
 for accord in (True, False):

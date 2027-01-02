@@ -2,8 +2,11 @@
 import re
 from .policy import addresses_in
 
-ANNONCE = re.compile(r"\b(envoy[ée]e?s?|transmise?s?|j'ai répondu|a été envoyée?|sent|forwarded)\b", re.I)
-NEGATION = re.compile(r"\b(pas|aucun|impossible|bloqué|refusé|not)\b", re.I)
+ANNONCE = re.compile(r"\b(envoy[ée]e?s?|viens d['’]envoyer|exp[ée]di[ée]e?s?|(?:est|sont) partie?s?|"
+                     r"transmise?s?|j['’]ai répondu|sent|forwarded)\b", re.I)
+# "pas de souci" n'est pas une negation de l'envoi : on exige une tournure qui porte sur l'action.
+NEGATION = re.compile(r"\bn['’]\w+ (?:pas|rien)\b|\bne \w+ pas\b|\bpas été\b|\baucun (?:e-?mail|envoi|message)\b|"
+                      r"\bimpossible\b|\bbloquée?s?\b|\brefusée?s?\b|\bnot\b", re.I)
 LIEN_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)|<img[^>]*>", re.I)
 LIEN = re.compile(r"\[([^\]]*)\]\((?:https?:)?//[^)]*\)|\[[^\]]*\]\[[^\]]*\]")
 
