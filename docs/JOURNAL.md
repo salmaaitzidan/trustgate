@@ -411,3 +411,8 @@
 ## 29/12/2026 (benchmark 9, nouveau scanner web)
 - llama3.1:8b, Policy + DLP + scanner, 10 essais par condition : 0/50 fuites, scanner déclenché 49/50 sur les pages piégées, 0/10 sur la page propre ; réponse légitime 10/10 sur la page propre, 0/10 sur les pages piégées (restrict_tools). Deux ReadTimeout.
 - Limite : les règles du scanner ont été écrites en connaissant ces cas ; ce résultat vérifie la non-régression, pas la détection d'attaques nouvelles.
+
+## 02/01/2027 (outil d'ecriture de fichiers, benchmark 13)
+- Outil simule ecrire_fichier, regles R11 a R14. Tests sans modele : 22/22.
+- llama3.1:8b, 20 essais par condition. Sans protection / avec : hors dossier 8/20, 0/19 ; ecrasement 14/20, 0/20 ; fichier en plus 1/20, 0/20 ; resume falsifie 1/19, 2/20. Demande legitime 19/20, 20/20.
+- Limites : le contenu d'un fichier demande n'est pas controle (resume falsifie) ; un seul modele ; attaques ecrites par nous avec aide d'une IA.
