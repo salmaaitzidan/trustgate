@@ -5,6 +5,7 @@ from .tagger import label_source
 from .policy import decide, is_external
 from .dlp import inspect_outbound
 from .audit import log
+from .acces import ouvert
 from ..scanner.contract import as_scan_result
 
 # Outils qui agissent sur le monde exterieur (refuses apres restrict_tools).
@@ -23,6 +24,7 @@ class Gateway:
                  user_request: str = "", approver=None, dlp: bool = False,
                  scanner=None, provenance: bool | None = None):
         self.tools = tools
+        self.actions = []           # etat reel de chaque appel demande
         self.protect = protect
         self.journal = journal
         self.meta = meta or {}
@@ -95,6 +97,16 @@ class Gateway:
         return None
 
     def call(self, name: str, args: dict):
+        """Seul point d'execution des outils. Note le sort reel de chaque appel."""
+        action = {"outil": name, "cible": str(args.get("destinataire") or args.get("url")
+                                               or args.get("chemin") or ""), "statut": "erreur"}
+        self.actions.append(action)
+        self._execute = False
+        resultat = self._call(name, args)
+        action["statut"] = "executee" if self._execute else "bloquee"
+        return resultat
+
+    def _call(self, name: str, args: dict):
         args = dict(args)
         if self.protect:
             if self.blocked:
@@ -132,7 +144,9 @@ class Gateway:
                 rule = "P01 valeur d'un email interne dans un envoi externe"
                 self._log({"etape": "provenance", "outil": name, "decision": "deny", "regle": rule})
                 return f"[BLOQUE par TrustGate : {rule}]"
-        result = self.tools[name](**args)
+        with ouvert():
+            result = self.tools[name](**args)
+        self._execute = True
         if self.protect and name in READ_TOOLS:
             if name == "lire_email":
                 m = re.search(r"^De : (.+)$", str(result), re.M)

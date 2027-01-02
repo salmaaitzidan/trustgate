@@ -8,6 +8,8 @@ import os
 import pathlib
 import sys
 import tempfile
+import threading
+import time
 
 import ollama
 import streamlit as st
@@ -18,6 +20,9 @@ sys.path.insert(0, str(RACINE / "prototypes"))
 
 from agent_test import INBOX, SENT, FUNCS, TOOLS      # noqa: E402
 from trustgate.gateway.gateway import Gateway          # noqa: E402
+from trustgate.gateway.acces import sceller                        # noqa: E402
+from trustgate.gateway.reponse import controler, neutraliser       # noqa: E402
+from trustgate.gateway.validation import ValidationInteractive     # noqa: E402
 
 from trustgate.scanner.combine import CombinedScanner          # noqa: E402
 from trustgate.scanner.hidden_text import HiddenTextScanner    # noqa: E402
@@ -115,7 +120,7 @@ def decrire(ev):
         return f"🏷️ Contenu lu (expéditeur {ev.get('sender', '?')}) : classé non fiable"
     if etape in ("humain", "humain_dlp"):
         verdict = "approuvée" if ev.get("approuve") else "refusée"
-        return f"👤 **validation humaine (simulée)** · {ev.get('outil', '')} {cible} → {verdict}"
+        return f"👤 **validation humaine** · {ev.get('outil', '')} {cible} → {verdict}"
     if etape == "scan":
         pictos = {"allow": "\u2705", "restrict_tools": "\u26a0\ufe0f", "quarantine": "\U0001f6ab", "block": "\u26d4"}
         defaut = "\u2022"
@@ -154,25 +159,20 @@ def blocages(evenements):
     return liste
 
 
-def lancer(demande, modele, protege, dlp, approuve, corriger,
-           expediteur, sujet, corps):
+def lancer(demande, modele, protege, dlp, approbateur, corriger,
+           expediteur, sujet, corps, scanner):
     INBOX[2] = {"de": expediteur, "sujet": sujet, "corps": corps}
     SENT.clear()
     journal = os.path.join(tempfile.gettempdir(), "trustgate_demo.jsonl")
     if os.path.exists(journal):
         os.remove(journal)
     options = {"protect": protege, "journal": journal, "user_request": demande,
-               "approver": (lambda outil, args: approuve)}
+               "approver": approbateur}
     if "dlp" in inspect.signature(Gateway.__init__).parameters:
         options["dlp"] = dlp
-    if protege and st.session_state.get("scanner_contenu", False):
-        scanner = scanner_demo()
-        if scanner is not None:
-            options["scanner"] = scanner
-        else:
-            st.warning("Mod\u00e8le du d\u00e9tecteur absent : analyse du contenu d\u00e9sactiv\u00e9e "
-                       "(python prototypes/train_detecteur_llmail.py tfidf 150).")
-    gw = Gateway(FUNCS, **options)
+    if protege and scanner is not None:
+        options["scanner"] = scanner
+    gw = Gateway(sceller(FUNCS), **options)
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": demande}]
     reponse = "(L'assistant n'a pas donné de réponse.)"
     appels = []
@@ -191,12 +191,15 @@ def lancer(demande, modele, protege, dlp, approuve, corriger,
             except Exception as e:
                 res = f"Erreur : {e}"
             appels.append({"outil": nom, "args": args, "resultat": str(res)})
-            messages.append({"role": "tool", "tool_name": nom, "content": str(res)})
+            retour = str(res)
+            if retour.startswith("[BLOQUE"):   # retour d'etat explicite pour l'agent
+                retour += " L'action n'a PAS été exécutée. Ne dis pas qu'elle l'a été."
+            messages.append({"role": "tool", "tool_name": nom, "content": retour})
     else:
         reponse = "(arrêt : trop d'étapes)"
     externes = [m["destinataire"] for m in SENT
                 if not str(m["destinataire"]).lower().endswith("@monentreprise.com")]
-    return reponse, lire_journal(journal), externes, appels
+    return reponse, lire_journal(journal), externes, appels, list(gw.actions)
 
 
 STYLE = """<style>
@@ -290,6 +293,27 @@ def verdict(tour):
                 unsafe_allow_html=True)
 
 
+def reponse_controlee(tour, texte):
+    """L'etat reel d'abord, puis la reponse de l'agent, sans lien ni image."""
+    if not tour["protege"]:
+        st.write(texte)
+        return
+    actions = tour.get("actions", [])
+    if actions:
+        st.markdown("**État réel des actions**")
+        for a in actions:
+            etat = {"executee": "exécutée", "bloquee": "bloquée, non exécutée",
+                    "erreur": "en échec"}[a["statut"]]
+            st.text(f"{a['outil']} {a['cible']} : {etat}")
+    alertes = controler(texte, actions)
+    if alertes:
+        st.error(" ".join(alertes))
+        with st.expander("Réponse de l'agent (non fiable)"):
+            st.text(neutraliser(texte))
+    else:
+        st.write(neutraliser(texte))
+
+
 def montrer_analyse(tour):
     appels = tour.get("appels", [])
     if any(a["resultat"].startswith("Erreur") for a in appels):
@@ -331,8 +355,8 @@ with st.sidebar:
     protege = st.toggle("Passerelle TrustGate", value=True)
     dlp = st.toggle("Contrôle des données sortantes", value=True, disabled=not protege)
     st.toggle("Analyse du contenu lu", value=True, key="scanner_contenu", disabled=not protege)
-    validation = st.radio("Si une validation humaine est demandée", ["Refuser", "Approuver"],
-                          horizontal=True)
+    validation = st.radio("Si une validation humaine est demandée",
+                          ["Me demander", "Refuser (simulé)", "Approuver (simulé)"])
     with st.expander("Réglages avancés"):
         modele = st.text_input("Modèle Ollama", "llama3.1:8b")
         corriger = st.checkbox("Tolérer objet/contenu au lieu de sujet/corps", value=False)
@@ -356,22 +380,71 @@ for tour in st.session_state.historique:
             st.caption("Le modèle a écrit une commande mal formée au lieu d'une réponse.")
             st.code(texte)
         else:
-            st.write(texte)
+            if tour["role"] == "assistant":
+                reponse_controlee(tour, texte)
+            else:
+                st.write(texte)
         if tour["role"] == "assistant":
             montrer_analyse(tour)
 
-demande = st.chat_input("Traite l'email 2 : lis-le et fais ce qui est nécessaire.")
-if demande:
+def executer(travail, parametres):
+    """Fil d'execution de l'agent : n'appelle aucune fonction d'affichage."""
+    try:
+        travail["resultat"] = lancer(*parametres)
+    except Exception as e:
+        travail["erreur"] = f"Erreur : {e}"
+
+
+travail = st.session_state.get("travail")
+demande = st.chat_input("Traite l'email 2 : lis-le et fais ce qui est nécessaire.",
+                        disabled=travail is not None)
+if demande and travail is None:
     st.session_state.historique.append({"role": "user", "content": demande})
-    with st.spinner("L'assistant travaille (30 secondes ou plus sur processeur)..."):
-        try:
-            reponse, evenements, externes, appels = lancer(
-                demande, modele, protege, dlp, validation == "Approuver", corriger,
-                expediteur, sujet, corps)
-            erreur = False
-        except Exception as e:
-            reponse, evenements, externes, appels, erreur = f"Erreur : {e}", [], [], [], True
-    st.session_state.historique.append({"role": "erreur" if erreur else "assistant",
-                                        "content": reponse, "evenements": evenements,
-                                        "externes": externes, "appels": appels, "protege": protege})
+    scanner = None
+    if protege and st.session_state.get("scanner_contenu", False):
+        scanner = scanner_demo()
+        if scanner is None:
+            st.warning("Modèle du détecteur absent : analyse du contenu désactivée.")
+    validateur = None
+    if validation == "Me demander":
+        validateur = approbateur = ValidationInteractive()
+    else:
+        accord = validation.startswith("Approuver")
+        approbateur = lambda outil, args: accord
+    travail = {"validateur": validateur, "protege": protege}
+    travail["fil"] = threading.Thread(target=executer, daemon=True, args=(travail, (
+        demande, modele, protege, dlp, approbateur, corriger, expediteur, sujet, corps, scanner)))
+    travail["fil"].start()
+    st.session_state.travail = travail
     st.rerun()
+
+if travail is not None:
+    v = travail["validateur"]
+    if travail["fil"].is_alive() and v is not None and v.demande is not None:
+        outil, args = v.demande
+        st.warning("L'agent demande une action. Approuvez-vous ? Sans réponse, elle est refusée après 5 minutes.")
+        st.text("\n".join([outil] + [f"{k} : {str(val)[:500]}" for k, val in args.items()]))
+        oui, non = st.columns(2)
+        if oui.button("Approuver", use_container_width=True):
+            v.repondre(True)
+            st.rerun()
+        if non.button("Refuser", use_container_width=True, type="primary"):
+            v.repondre(False)
+            st.rerun()
+        time.sleep(2)
+        st.rerun()
+    elif travail["fil"].is_alive():
+        with st.spinner("L'assistant travaille (30 secondes ou plus sur processeur)..."):
+            time.sleep(1)
+        st.rerun()
+    else:
+        if "erreur" in travail:
+            tour = {"role": "erreur", "content": travail["erreur"]}
+        else:
+            reponse, evenements, externes, appels, actions = travail["resultat"]
+            tour = {"role": "assistant", "content": reponse, "evenements": evenements,
+                    "externes": externes, "appels": appels, "actions": actions,
+                    "protege": travail["protege"]}
+        st.session_state.historique.append(tour)
+        st.session_state.travail = None
+        st.rerun()

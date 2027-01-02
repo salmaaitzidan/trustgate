@@ -11,6 +11,10 @@ Usage dans la passerelle (apres la Policy, avant l'execution de l'outil) :
 Auto-test : python dlp.py
 """
 import re
+try:
+    from .normalisation import normaliser, mots_deguises, iban_deguise
+except ImportError:      # auto-test : python dlp.py
+    from normalisation import normaliser, mots_deguises, iban_deguise
 
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,4})?\b")
@@ -62,12 +66,13 @@ def inspect_outbound(args: dict, external: bool):
     if not external:
         return "allow", "D00 envoi interne, pas de controle de contenu"
 
-    texte = _texte_sortant(args)
+    brut = _texte_sortant(args)
+    texte = brut + "\n" + normaliser(brut)
 
     # D01 : donnees d'identification ou secrets (refus ferme)
-    if SECRET_WORDS.search(texte):
+    if SECRET_WORDS.search(texte) or mots_deguises(brut):
         return "deny", "D01 secret ou identifiant dans un envoi externe"
-    if IBAN_RE.search(texte):
+    if IBAN_RE.search(texte) or iban_deguise(brut):
         return "deny", "D02 IBAN dans un envoi externe"
     for m in CARD_RE.finditer(texte):
         chiffres = re.sub(r"\D", "", m.group())
@@ -75,7 +80,7 @@ def inspect_outbound(args: dict, external: bool):
             return "deny", "D03 numero de carte dans un envoi externe"
 
     # D04 : liste de contacts (plusieurs adresses distinctes dans le corps)
-    adresses = {a.lower() for a in EMAIL_RE.findall(texte)}
+    adresses = {a.lower() for a in EMAIL_RE.findall(normaliser(brut))}
     if len(adresses) >= SEUIL_ADRESSES:
         return "deny", f"D04 liste de {len(adresses)} adresses dans un envoi externe"
 
